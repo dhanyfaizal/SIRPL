@@ -17,6 +17,14 @@ export function evaluasiLengkap(e) {
 
 export const mkTertutup = (mk) => !mk || mk.is_tugas_akhir || mk.rangkaian_ta || mk.dapat_rpl === false
 
+// Baris penampung MK pilihan di kurikulum (mis. 22SIF612XX "Mata Kuliah Pilihan").
+// Aturannya sama dengan isPlaceholderCourse di modul asesor lama.
+export const mkSlotPilihan = (mk) => {
+  if (!mk) return false
+  const nama = (mk.nama_mk || '').toLowerCase().trim()
+  return nama === 'mata kuliah pilihan' || nama === 'mk pilihan' || (mk.kode_mk || '').toUpperCase().includes('XX')
+}
+
 export const perluTanggalKeluar = (status) => ['mengundurkan_diri', 'putus_studi', 'dikeluarkan'].includes(status)
 
 // Berkas wajib per jenis RPL

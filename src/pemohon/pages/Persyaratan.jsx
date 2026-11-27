@@ -7,7 +7,7 @@ import { usePemohon } from '../PemohonData'
 import { usulanTranskripPemohon } from '../../asesor/aisys'
 import * as api from '../api'
 import { JENIS_RPL, STATUS_PDDIKTI, tanggal } from '../konstanta'
-import { BERKAS, hitungKelengkapan, mkTertutup, perluTanggalKeluar } from '../kelengkapan'
+import { BERKAS, hitungKelengkapan, mkSlotPilihan, mkTertutup, perluTanggalKeluar } from '../kelengkapan'
 import {
   BarTahap, Bidang, BukaBerkas, Combobox, Halaman, InputAngka, Kerangka, Lencana, LencanaModeBaca, Pemberitahuan,
   PilihBerkas, PilihSegmen, PilihTahun, TombolLanjut, useLayarKecil,
@@ -321,7 +321,16 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
   if (['transfer', 'gabungan'].includes(pengajuan.jenis_rpl)) opsi.push({ v: 'transfer', l: 'Transfer' })
   if (['perolehan', 'gabungan'].includes(pengajuan.jenis_rpl)) opsi.push({ v: 'perolehan', l: 'Perolehan' })
 
-  const tertutup = mkTertutup
+  // MK pilihan dikelompokkan di bawah baris "Mata Kuliah Pilihan"; hanya sebanyak
+  // jumlah baris penampung itu (biasanya 1) yang boleh diajukan.
+  const slotPilihan = data.mataKuliah.filter(mkSlotPilihan)
+  const mkPil = data.mataKuliah.filter((mk) => mk.jenis === 'pilihan' && !mkSlotPilihan(mk))
+  const kelompok = slotPilihan.length > 0 && mkPil.length > 0
+  const batasPil = Math.max(1, slotPilihan.length)
+  const pilDipilih = kelompok ? mkPil.filter((mk) => pilih[mk.id]) : []
+  const anakPilihan = (mk) => kelompok && mk.jenis === 'pilihan' && !mkSlotPilihan(mk)
+  const pilPenuh = (mk) => anakPilihan(mk) && !pilih[mk.id] && pilDipilih.length >= batasPil
+  const tertutup = (mk) => mkTertutup(mk) || (kelompok && mkSlotPilihan(mk))
 
   // Usulan AISYS hanya berlaku untuk berkas transkrip yang dibaca.
   const bisaTransfer = opsi.some((o) => o.v === 'transfer')
@@ -332,7 +341,7 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
   const usulMap = useMemo(() => Object.fromEntries((usulan?.usulan || []).filter((u) => u.asal).map((u) => [u.mk_id, u])), [usulan])
   const tampilAisys = bisaTransfer && !!pengajuan.file_transkrip_url && (!ro || !!usulan)
   const kolomUsul = bisaTransfer && (!!usulan || !!bacaKabar)
-  const cocokBelum = data.mataKuliah.filter((mk) => usulMap[mk.id]?.tingkat === 'cocok' && !tertutup(mk) && pilih[mk.id] !== 'transfer')
+  const cocokBelum = data.mataKuliah.filter((mk) => usulMap[mk.id]?.tingkat === 'cocok' && !tertutup(mk) && !anakPilihan(mk) && pilih[mk.id] !== 'transfer')
   const nCocok = Object.values(usulMap).filter((u) => u.tingkat === 'cocok').length
   const bacaUsulan = async () => {
     setBacaKabar('Menyiapkan')
@@ -351,9 +360,9 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
   })
   const selUsul = (mk) => (
     <SelUsulan u={usulMap[mk.id]} mk={mk} memuat={!!bacaKabar} dipakai={pilih[mk.id] === 'transfer'}
-      bisaPakai={!ro && !tertutup(mk)} onPakai={() => pakai(mk)} />
+      bisaPakai={!ro && !tertutup(mk) && !pilPenuh(mk)} onPakai={() => pakai(mk)} />
   )
-  const alasanTutup = (mk) => mk.is_tugas_akhir ? 'Tugas akhir, tidak dapat direkognisi' : mk.rangkaian_ta ? 'Rangkaian tugas akhir, tidak dapat direkognisi' : `Tidak dibuka untuk RPL${mk.alasan_tidak_rpl ? `: ${mk.alasan_tidak_rpl}` : ''}`
+  const alasanTutup = (mk) => kelompok && mkSlotPilihan(mk) ? 'Pilih salah satu mata kuliah pilihan di bawahnya' : mk.is_tugas_akhir ? 'Tugas akhir, tidak dapat direkognisi' : mk.rangkaian_ta ? 'Rangkaian tugas akhir, tidak dapat direkognisi' : `Tidak dibuka untuk RPL${mk.alasan_tidak_rpl ? `: ${mk.alasan_tidak_rpl}` : ''}`
   const harusDiganti = data.mataKuliah.filter((mk) => tertutup(mk) && pilih[mk.id])
   const sks = (f) => Object.entries(pilih).filter(([, m]) => m && f(m)).reduce((n, [id]) => n + (data.mataKuliah.find((k) => k.id === id)?.sks || 0), 0)
   const total = sks(() => true)
@@ -385,18 +394,46 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
 
   const q = cari.trim().toLowerCase()
   const daftarMk = data.mataKuliah.filter((mk) => {
-    if (hanyaUsul && usulan && !usulMap[mk.id]) return false
+    if (hanyaUsul && usulan && !usulMap[mk.id] && !(kelompok && mkSlotPilihan(mk))) return false
     if (q) return mk.nama_mk.toLowerCase().includes(q) || mk.kode_mk.toLowerCase().includes(q)
     if (tab === 'dipilih') return !!pilih[mk.id]
     return (mk.semester || 1) === tab
   })
-  const hitung = (s) => data.mataKuliah.filter((mk) => (mk.semester || 1) === s && pilih[mk.id]).length
+  const smtTampil = (mk) => anakPilihan(mk) ? (slotPilihan[0].semester || 1) : (mk.semester || 1)
+  const hitung = (s) => data.mataKuliah.filter((mk) => smtTampil(mk) === s && pilih[mk.id]).length
+  // Susunan baris: MK pilihan tampil sebagai anak di bawah baris penampungnya.
+  const rinci = !q && tab !== 'dipilih'
+  const barisMk = []
+  daftarMk.forEach((mk) => {
+    if (anakPilihan(mk)) { if (!rinci) barisMk.push({ mk, jenis: 'biasa' }); return }
+    if (kelompok && mkSlotPilihan(mk)) {
+      if (!rinci && !pilih[mk.id]) return
+      barisMk.push({ mk, jenis: 'slot' })
+      if (rinci) mkPil.filter((a) => !(hanyaUsul && usulan && !usulMap[a.id])).forEach((a) => barisMk.push({ mk: a, jenis: 'anak' }))
+      return
+    }
+    barisMk.push({ mk, jenis: 'biasa' })
+  })
   const ubahSemua = (v) => setPilih((st) => {
     const baru = { ...st }
-    data.mataKuliah.filter((mk) => (mk.semester || 1) === tab && !tertutup(mk)).forEach((mk) => { if (v) baru[mk.id] = v; else delete baru[mk.id] })
+    data.mataKuliah.filter((mk) => (mk.semester || 1) === tab && !tertutup(mk) && !anakPilihan(mk)).forEach((mk) => { if (v) baru[mk.id] = v; else delete baru[mk.id] })
     return baru
   })
   const mekTransfer = opsi.find((o) => o.v === 'transfer')
+  const ubahSatu = (mk) => (v) => setPilih((s) => ({ ...s, [mk.id]: v }))
+  const selAju = (mk, penuh) => {
+    if (kelompok && mkSlotPilihan(mk) && !pilih[mk.id]) {
+      return pilDipilih.length
+        ? <span className="pm-tanda pm-tanda-pilih"><Check size={12} aria-hidden="true" /> {pilDipilih.map((x) => x.nama_mk).join(', ')}</span>
+        : <span className="pm-kecil">Pilih {batasPil === 1 ? 'salah satu' : batasPil} dari {mkPil.length} di bawah</span>
+    }
+    if (tertutup(mk) && !pilih[mk.id]) return <span className="badge-pill badge-slate"><Lock size={11} /> {penuh ? alasanTutup(mk) : 'Tidak dibuka'}</span>
+    if (tertutup(mk)) {
+      return <PilihSegmen penuh={penuh} label={`Mekanisme ${mk.nama_mk}`} pilihan={[{ v: '', l: 'Tidak' }, opsi.find((o) => o.v === pilih[mk.id]) || { v: pilih[mk.id], l: 'Dipilih' }]} nilai={pilih[mk.id]} nonaktif={ro} onUbah={ubahSatu(mk)} />
+    }
+    if (pilPenuh(mk)) return <span className="pm-kecil">Sudah memilih {pilDipilih.map((x) => x.nama_mk).join(', ')}. Ubah pilihan itu ke "Tidak" untuk mengganti.</span>
+    return <PilihSegmen penuh={penuh} label={`Mekanisme ${mk.nama_mk}`} pilihan={opsi} nilai={pilih[mk.id] || ''} nonaktif={ro} onUbah={ubahSatu(mk)} />
+  }
 
   return (
     <div className="pm-mk">
@@ -471,23 +508,17 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
             {!mekTransfer ? <button type="button" className="btn btn-secondary btn-sm" onClick={() => ubahSemua('perolehan')}>Ajukan sebagai perolehan</button> : null}
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => ubahSemua('')}>Kosongkan</button>
           </div>
-        ) : q ? <span className="pm-kecil">{daftarMk.length} hasil untuk "{cari}"</span> : null}
+        ) : q ? <span className="pm-kecil">{barisMk.length} hasil untuk "{cari}"</span> : null}
       </div>
 
-      {!daftarMk.length ? <p className="pm-kosong">{tab === 'dipilih' && !q ? 'Belum ada mata kuliah yang dipilih.' : 'Tidak ada mata kuliah.'}</p> : kecil ? (
+      {!barisMk.length ? <p className="pm-kosong">{tab === 'dipilih' && !q ? 'Belum ada mata kuliah yang dipilih.' : 'Tidak ada mata kuliah.'}</p> : kecil ? (
         <div className="pm-mk-kartu-daftar">
-          {daftarMk.map((mk) => (
-            <div key={mk.id} className={`pm-mk-kartu${pilih[mk.id] ? ' is-on' : ''}${tertutup(mk) ? ' is-off' : ''}`}>
-              <div className="pm-kecil">{mk.kode_mk} · {mk.sks} SKS · Smt {mk.semester}</div>
+          {barisMk.map(({ mk, jenis }) => (
+            <div key={mk.id} className={`pm-mk-kartu${pilih[mk.id] ? ' is-on' : ''}${tertutup(mk) && jenis !== 'slot' ? ' is-off' : ''}${jenis === 'slot' ? ' is-slot' : ''}${jenis === 'anak' ? ' is-anak' : ''}`}>
+              <div className="pm-kecil">{mk.kode_mk} · {mk.sks} SKS{jenis === 'anak' ? ' · MK pilihan' : ` · Smt ${smtTampil(mk)}`}</div>
               <div className="pm-tebal">{mk.nama_mk}</div>
-              {kolomUsul ? <div className="pm-usul-kartu"><span className="pm-kecil">Dari transkrip:</span> {selUsul(mk)}</div> : null}
-              {tertutup(mk) && !pilih[mk.id] ? <span className="badge-pill badge-slate"><Lock size={11} /> {alasanTutup(mk)}</span> : tertutup(mk) ? (
-                <PilihSegmen penuh label={`Mekanisme ${mk.nama_mk}`} pilihan={[{ v: '', l: 'Tidak' }, opsi.find((o) => o.v === pilih[mk.id]) || { v: pilih[mk.id], l: 'Dipilih' }]} nilai={pilih[mk.id]} nonaktif={ro}
-                  onUbah={(v) => setPilih((s) => ({ ...s, [mk.id]: v }))} />
-              ) : (
-                <PilihSegmen penuh label={`Mekanisme ${mk.nama_mk}`} pilihan={opsi} nilai={pilih[mk.id] || ''} nonaktif={ro}
-                  onUbah={(v) => setPilih((s) => ({ ...s, [mk.id]: v }))} />
-              )}
+              {kolomUsul && jenis !== 'slot' ? <div className="pm-usul-kartu"><span className="pm-kecil">Dari transkrip:</span> {selUsul(mk)}</div> : null}
+              {selAju(mk, true)}
             </div>
           ))}
         </div>
@@ -498,20 +529,16 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
               {q || tab === 'dipilih' ? <th style={{ width: 70 }}>Smt</th> : null}
               {kolomUsul ? <th style={{ width: 320 }}>Usulan dari transkrip asal</th> : null}<th style={{ width: 280 }}>Diajukan melalui</th></tr></thead>
             <tbody>
-              {daftarMk.map((mk) => (
-                <tr key={mk.id} className={tertutup(mk) && !pilih[mk.id] ? 'pm-redup' : pilih[mk.id] ? 'pm-baris-dipilih' : ''}>
+              {barisMk.map(({ mk, jenis }) => (
+                <tr key={mk.id} className={jenis === 'slot' ? 'pm-baris-slot' : `${jenis === 'anak' ? 'pm-baris-anak ' : ''}${tertutup(mk) && !pilih[mk.id] ? 'pm-redup' : pilih[mk.id] ? 'pm-baris-dipilih' : pilPenuh(mk) ? 'pm-redup' : ''}`}>
                   <td className="pm-kecil">{mk.kode_mk}</td>
-                  <td>{mk.nama_mk}{tertutup(mk) ? <div className={pilih[mk.id] ? 'pm-kecil pm-merah' : 'pm-kecil'}>{alasanTutup(mk)}{pilih[mk.id] ? '. Ubah ke "Tidak".' : ''}</div> : null}</td>
+                  <td>{mk.nama_mk}
+                    {jenis === 'slot' && !pilih[mk.id] ? <div className="pm-kecil">{mkPil.length} mata kuliah pilihan · hanya {batasPil === 1 ? 'satu' : batasPil} yang dapat diajukan</div>
+                      : tertutup(mk) ? <div className={pilih[mk.id] ? 'pm-kecil pm-merah' : 'pm-kecil'}>{alasanTutup(mk)}{pilih[mk.id] ? '. Ubah ke "Tidak".' : ''}</div> : null}</td>
                   <td>{mk.sks}</td>
-                  {q || tab === 'dipilih' ? <td className="pm-kecil">{mk.semester}</td> : null}
-                  {kolomUsul ? <td>{selUsul(mk)}</td> : null}
-                  <td>{tertutup(mk) && !pilih[mk.id] ? <span className="badge-pill badge-slate"><Lock size={11} /> Tidak dibuka</span> : tertutup(mk) ? (
-                    <PilihSegmen label={`Mekanisme ${mk.nama_mk}`} pilihan={[{ v: '', l: 'Tidak' }, opsi.find((o) => o.v === pilih[mk.id]) || { v: pilih[mk.id], l: 'Dipilih' }]} nilai={pilih[mk.id]} nonaktif={ro}
-                      onUbah={(v) => setPilih((s) => ({ ...s, [mk.id]: v }))} />
-                  ) : (
-                    <PilihSegmen label={`Mekanisme ${mk.nama_mk}`} pilihan={opsi} nilai={pilih[mk.id] || ''} nonaktif={ro}
-                      onUbah={(v) => setPilih((s) => ({ ...s, [mk.id]: v }))} />
-                  )}</td>
+                  {q || tab === 'dipilih' ? <td className="pm-kecil">{smtTampil(mk)}</td> : null}
+                  {kolomUsul ? <td>{jenis === 'slot' ? null : selUsul(mk)}</td> : null}
+                  <td>{selAju(mk, false)}</td>
                 </tr>
               ))}
             </tbody>

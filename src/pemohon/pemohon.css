@@ -328,3 +328,20 @@
 [data-theme="dark"] .pm-tingkat-cocok { background: rgba(34, 197, 94, .15); color: #86efac; border-color: rgba(34, 197, 94, .3); }
 [data-theme="dark"] .pm-tingkat-mirip { background: rgba(245, 158, 11, .15); color: #fcd34d; border-color: rgba(245, 158, 11, .3); }
 [data-theme="dark"] .pm-tabel-belang tbody tr.pm-baris-dipilih td { background: rgba(99, 102, 241, .14); }
+
+/* Kelompok MK pilihan di bawah baris "Mata Kuliah Pilihan" */
+.pm-tabel-belang tbody tr.pm-baris-slot td { background: #fffbeb; border-bottom-color: #fde68a; }
+.pm-baris-slot td:nth-child(2) { font-weight: 600; color: var(--gray-900); }
+.pm-tabel-belang tbody tr.pm-baris-anak td { background: #fffdf5; }
+.pm-tabel-belang tbody tr.pm-baris-anak.pm-baris-dipilih td { background: var(--indigo-50, #eef2ff); }
+.pm-baris-anak td:first-child { padding-left: 30px; position: relative; }
+.pm-baris-anak td:first-child::before { content: ''; position: absolute; left: 16px; top: 0; bottom: 0; border-left: 1px solid #fcd34d; }
+.pm-baris-anak td:first-child::after { content: ''; position: absolute; left: 16px; top: 20px; width: 8px; border-top: 1px solid #fcd34d; }
+.pm-tanda-pilih { margin-left: 0; display: inline-flex; align-items: center; gap: 4px; background: var(--indigo-50, #eef2ff); color: var(--indigo-700, #4338ca); border-color: var(--indigo-100, #e0e7ff); }
+.pm-mk-kartu.is-slot { background: #fffbeb; border-color: #fde68a; }
+.pm-mk-kartu.is-anak { margin-left: 16px; }
+[data-theme="dark"] .pm-tabel-belang tbody tr.pm-baris-slot td { background: rgba(245, 158, 11, .1); border-bottom-color: rgba(245, 158, 11, .3); }
+[data-theme="dark"] .pm-tabel-belang tbody tr.pm-baris-anak td { background: rgba(245, 158, 11, .04); }
+[data-theme="dark"] .pm-tabel-belang tbody tr.pm-baris-anak.pm-baris-dipilih td { background: rgba(99, 102, 241, .14); }
+[data-theme="dark"] .pm-tanda-pilih { background: rgba(99, 102, 241, .15); color: #a5b4fc; border-color: rgba(99, 102, 241, .3); }
+[data-theme="dark"] .pm-mk-kartu.is-slot { background: rgba(245, 158, 11, .1); border-color: rgba(245, 158, 11, .3); }
