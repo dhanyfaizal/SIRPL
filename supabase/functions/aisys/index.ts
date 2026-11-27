@@ -87,7 +87,9 @@ Deno.serve(async (req) => {
   }
   const ids = tujuan.map((t) => t.id)
   if (!ids.length) return json({ galat: 'Kurikulum program studi tujuan belum tersedia' }, 400)
-  const daftarTujuan = tujuan.map((t) => ({ id: t.id, kode: t.kode_mk, nama: t.nama_mk, sks: t.sks }))
+  // Tanpa UUID: model mudah salah menyalin id panjang ke baris tetangga sehingga
+  // usulan bergeser satu baris. Tujuan dirujuk lewat kode + nama, lalu dipetakan di server.
+  const daftarTujuan = tujuan.map((t) => ({ kode: t.kode_mk, nama: t.nama_mk, sks: t.sks }))
 
   const perintah = `Anda membantu ${pemohon ? 'pemohon' : 'asesor'} RPL STIKOM Yos Sudarso membaca transkrip nilai untuk transfer kredit.
 
@@ -100,12 +102,12 @@ Langkah:
    - Satu mata kuliah asal boleh dipakai untuk lebih dari satu tujuan hanya bila memang setara.
 3. Beri tingkat: "cocok" bila nama sama atau sinonim jelas (mis. "Pendidikan Agama" = "Agama", "Bahasa Inggris" = "Bahasa Inggris I") dan SKS sama atau selisih 1; "mirip" bila isinya beririsan nyata tetapi nama atau SKS berbeda.
 
-Mata kuliah tujuan (id, kode, nama, sks):
+Mata kuliah tujuan (kode, nama, sks):
 ${JSON.stringify(daftarTujuan)}
 
 Jawab HANYA dengan JSON:
 {"terbaca":[{"nama":"...","kode":"..."|null,"sks":3|null,"nilai":"B"|null}],
- "usulan":[{"mk_id":"<id tujuan>","asal_nama":"<nama persis dari terbaca>"|null,"tingkat":"cocok"|"mirip","alasan":"singkat, maks 15 kata"}]}`
+ "usulan":[{"kode_tujuan":"<kode tujuan>","nama_tujuan":"<nama tujuan persis>","asal_nama":"<nama persis dari terbaca>"|null,"tingkat":"cocok"|"mirip","alasan":"singkat, maks 15 kata"}]}`
 
   const isi: unknown[] = [{ type: 'text', text: perintah }]
   if (teks.trim()) isi.push({ type: 'text', text: `Teks transkrip (hasil ekstraksi PDF):\n${teks}` })
@@ -171,13 +173,25 @@ Jawab HANYA dengan JSON:
     const i = Number.isInteger(indeks) ? indeks as number : -1
     return i >= 0 && i < semua.length && semua[i].nama ? semua[i] : null
   }
+  // Petakan tujuan lewat nama (lebih andal), lalu kode sebagai cadangan.
+  const tujuanPerNama = new Map(tujuan.map((t) => [norm(t.nama_mk), t.id]))
+  const tujuanPerKode = new Map(tujuan.map((t) => [norm(t.kode_mk), t.id]))
+  const idTujuan = (u: any) => tujuanPerNama.get(norm(u?.nama_tujuan)) ?? tujuanPerKode.get(norm(u?.kode_tujuan)) ?? String(u?.mk_id ?? '')
+  // Pengaman: "cocok" hanya bila nama tujuan dan asal berbagi kata bermakna.
+  const UMUM = new Set(['dan', 'dasar', 'pengantar', 'i', 'ii', 'iii', 'mata', 'kuliah', 'sistem', 'pendidikan', 'teknologi', 'informasi'])
+  const kata = (v: unknown) => new Set(norm(v).split(' ').filter((w) => w.length > 2 && !UMUM.has(w)))
+  const namaTujuan = new Map(tujuan.map((t) => [t.id, t.nama_mk]))
+  const adaIrisan = (id: string, asal: unknown) => {
+    const a = kata(namaTujuan.get(id)); const b = kata(asal)
+    return [...a].some((w) => b.has(w)) || norm(namaTujuan.get(id)) === norm(asal)
+  }
   const sah = new Set(ids)
   const usulan = (Array.isArray(hasil?.usulan) ? hasil.usulan : []).map((u: any) => {
     return {
-      mk_id: String(u?.mk_id ?? ''), asal: cariAsal(u?.asal_nama, u?.asal),
-      tingkat: u?.tingkat === 'cocok' ? 'cocok' : 'mirip', alasan: String(u?.alasan ?? '').slice(0, 160),
+      mk_id: idTujuan(u), asal: cariAsal(u?.asal_nama, u?.asal),
+      tingkat: u?.tingkat === 'cocok' && adaIrisan(idTujuan(u), u?.asal_nama) ? 'cocok' : 'mirip', alasan: String(u?.alasan ?? '').slice(0, 160),
     }
-  }).filter((u) => sah.has(u.mk_id))
+  }).filter((u, i, semuaU) => sah.has(u.mk_id) && semuaU.findIndex((x) => x.mk_id === u.mk_id) === i)
 
   if (pemohon) {
     // Simpan agar tidak perlu membaca ulang; berlaku untuk berkas transkrip ini saja.
