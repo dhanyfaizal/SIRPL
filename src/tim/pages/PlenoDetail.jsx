@@ -1,7 +1,7 @@
 // Satu pleno: peserta (penanda tangan F11), pengajuan yang dibahas, penetapan.
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Gavel, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Gavel, Plus, Save, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useTim } from '../TimData'
 import * as api from '../api'
@@ -90,6 +90,9 @@ export default function PlenoDetail() {
     await api.tetapkanPleno(id)
     setTetapkan(false)
     await muat()
+    toast(pleno.jenis === 'awal'
+      ? 'Berikutnya: terbitkan F11 untuk ditandatangani peserta; Sekretaris menjadwalkan wawancara.'
+      : 'Berikutnya: terbitkan F11 untuk ditandatangani peserta; Ketua Tim menerbitkan Surat Hasil di tab Dokumen setiap pengajuan.', { duration: 9000 })
   }, 'Hasil pleno ditetapkan')
   const jalankanHapus = () => jalankan('hapus', async () => {
     await api.hapusPleno(id)
@@ -107,6 +110,14 @@ export default function PlenoDetail() {
       <div className="tm-kepala-info">
         {draf ? <Lencana warna="amber">Draf</Lencana> : <Lencana warna="green">Ditetapkan</Lencana>}
         <span className="pm-kecil">{pleno.jenis === 'awal' ? 'Hasil: pengajuan masuk penilaian lanjutan (wawancara).' : 'Hasil: rekognisi disampaikan kepada pemohon.'}</span>
+      </div>
+      <div className={`alur-berikut${draf ? '' : ' alur-giliran'}`} role="status">
+        <ArrowRight size={15} aria-hidden="true" />
+        <span><b>Berikutnya: {draf ? 'Ketua Tim' : pleno.jenis === 'awal' ? 'Sekretaris, lalu Asesor' : 'Ketua Tim, lalu Pemohon'}</b> · {draf
+          ? 'menetapkan hasil pleno setelah peserta dan pengajuan lengkap, lalu menerbitkan berita acara (F11) untuk ditandatangani seluruh peserta'
+          : pleno.jenis === 'awal'
+            ? 'Sekretaris menjadwalkan wawancara (tab Jadwal pada pengajuan); asesor mengisi penilaian lanjutan (F10)'
+            : 'Ketua Tim menerbitkan Surat Hasil (dan F09 untuk transfer) di tab Dokumen setiap pengajuan; pemohon lalu menyetujui atau mengajukan sanggahan'}</span>
       </div>
 
       <Kartu judul="Data pleno" kaki={bolehCatat && info ? <Tombol ikon={Save} sibuk={sibuk === 'info'} onClick={simpanInfo}>Simpan</Tombol> : null}>

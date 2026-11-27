@@ -87,13 +87,23 @@ export function IkonStatusLangkah({ status }) {
 // Dialog aplikasi (pengganti confirm/alert bawaan browser).
 export function Dialog({ buka, judul, onTutup, children, kaki, lebar = 480 }) {
   const ref = useRef(null)
+  // onTutup biasanya fungsi inline yang berubah tiap render; simpan di ref agar efek di bawah
+  // hanya berjalan saat dialog dibuka (bukan tiap ketikan, yang dulu memindahkan fokus ke tombol Tutup).
+  const tutupRef = useRef(onTutup)
+  tutupRef.current = onTutup
   useEffect(() => {
     if (!buka) return undefined
-    const onKey = (e) => { if (e.key === 'Escape') onTutup?.() }
+    const onKey = (e) => { if (e.key === 'Escape') tutupRef.current?.() }
     window.addEventListener('keydown', onKey)
-    const t = setTimeout(() => ref.current?.querySelector('input, textarea, select, button')?.focus(), 30)
+    // Fokus awal ke isian pertama di badan dialog; tombol Tutup di kepala dialog dilewati.
+    const t = setTimeout(() => {
+      const el = ref.current
+      if (!el || el.contains(document.activeElement)) return
+      const isian = el.querySelector('.modal-body input:not([type=hidden]):not([disabled]), .modal-body textarea:not([disabled]), .modal-body select:not([disabled])')
+      ;(isian || el.querySelector('.modal-footer button, .modal-body button') || el).focus?.()
+    }, 30)
     return () => { window.removeEventListener('keydown', onKey); clearTimeout(t) }
-  }, [buka, onTutup])
+  }, [buka])
   if (!buka) return null
   return createPortal(
     <div className="modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onTutup?.() }}>

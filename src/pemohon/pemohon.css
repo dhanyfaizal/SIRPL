@@ -280,3 +280,10 @@
 .pm-hijau, .pm-hijau b { color: var(--green-700, #15803d) !important; }
 [data-theme='dark'] .pm-tagihan-ringkas b { color: var(--gray-100); }
 @media (max-width: 600px) { .pm-dl-ringkas { grid-template-columns: minmax(0, 1fr); } .pm-tagihan-ringkas { padding: 12px 14px; } }
+
+/* Keterangan tahap berikutnya (alur/berikutnya.jsx) */
+.alur-berikut { display: flex; align-items: flex-start; gap: 8px; padding: 10px 14px; border: 1px solid var(--gray-200); border-radius: 10px; background: var(--gray-50); color: var(--gray-700); font-size: 13px; line-height: 1.5; }
+.alur-berikut svg { flex: none; margin-top: 2px; color: var(--gray-500); }
+.alur-berikut b { color: var(--gray-900); font-weight: 600; }
+.alur-giliran { background: var(--indigo-50); border-color: var(--indigo-100); }
+.alur-giliran svg, .alur-giliran b { color: var(--indigo-700); }

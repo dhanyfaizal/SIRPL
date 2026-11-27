@@ -8,6 +8,7 @@ import { usePimpinan } from '../PimpinanData'
 import { BOLEH, ringkasHasil } from '../aturan'
 import { JENIS_RPL, tanggal } from '../../pemohon/konstanta'
 import { BarTahap, Bidang, Dialog, Halaman, Kartu, Kerangka, Lencana, LencanaStatus, Pemberitahuan, Tombol } from '../../pemohon/ui'
+import { InfoBerikutnya, toastBerikutnya } from '../../alur/berikutnya'
 
 const TAB = [
   { id: 'menunggu', label: 'Menunggu keputusan', status: ['menunggu_komite'] },
@@ -47,6 +48,7 @@ function Detail({ p }) {
       const { error } = await supabase.rpc('putuskan_komite', { p_pengajuan: p.id, p_keputusan: dialog, p_catatan: catatan.trim() || null })
       if (error) throw new Error(error.message)
       toast.success(dialog === 'disetujui' ? 'Hasil rekognisi disetujui. Diteruskan untuk penerbitan SK.' : 'Dikembalikan ke Tim Pengelola RPL')
+      toastBerikutnya(dialog === 'disetujui' ? 'menunggu_sk' : 'dikembalikan_komite')
       setDialog(null)
       await muat()
       navigate('/pimpinan/komite')
@@ -58,6 +60,7 @@ function Detail({ p }) {
       sub={<>{p.nomor_pendaftaran} · {prodi?.nama} · {JENIS_RPL[p.jenis_rpl]?.label}{p.disetujui_pemohon_at ? ` · disetujui pemohon ${tanggal(p.disetujui_pemohon_at)}` : ''}</>}
       aksi={<Link to="/pimpinan/komite" className="btn btn-secondary"><ArrowLeft size={14} /> Persetujuan Komite</Link>}>
       <div className="tm-kepala-info"><LencanaStatus status={p.status} />{sanggahan.length ? <Lencana warna="amber">{sanggahan.length} sanggahan pernah diajukan</Lencana> : null}</div>
+      <InfoBerikutnya pengajuan={p} role={role} />
       {p.status === 'dikembalikan_komite' && p.catatan_revisi ? <Pemberitahuan jenis="amber" judul="Alasan pengembalian">{p.catatan_revisi}</Pemberitahuan> : null}
       <div className="tm-stat">
         <div className="stat-card"><div className="stat-card-label">SKS diakui</div><div className="stat-card-value">{r.sksDiakui}</div><div className="stat-card-sub">{r.diakui.length} dari {r.baris.length} mata kuliah</div></div>

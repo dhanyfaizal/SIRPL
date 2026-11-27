@@ -11,6 +11,7 @@ import TabTransfer from './penilaian/TabTransfer'
 import TabPerolehan from './penilaian/TabPerolehan'
 import TabLanjutan from './penilaian/TabLanjutan'
 import TabRingkasan from './penilaian/TabRingkasan'
+import { InfoBerikutnya } from '../../alur/berikutnya'
 
 // Status 'klarifikasi' dipakai untuk dua hal: sanggahan pemohon dan penilaian ulang
 // atas permintaan Komite. Bila yang terakhir terjadi adalah tindak lanjut Ketua Tim
@@ -111,6 +112,7 @@ export default function Penilaian() {
         {u?.email ? <a className="tm-kontak" href={`mailto:${u.email}`}><Mail size={13} aria-hidden="true" /> {u.email}</a> : null}
         {u?.no_whatsapp ? <a className="tm-kontak" href={`https://wa.me/${u.no_whatsapp.replace(/\D/g, '').replace(/^0/, '62')}`} target="_blank" rel="noreferrer"><Phone size={13} aria-hidden="true" /> {u.no_whatsapp}</a> : null}
       </div>
+      <InfoBerikutnya pengajuan={p} role={role} />
       {!ctx.bolehNilai && tugas && !BISA_DINILAI.includes(p.status) ? (
         <Pemberitahuan jenis={['pleno_awal', 'pleno'].includes(p.status) ? 'indigo' : 'slate'} judul="Mode baca">
           {p.status === 'terverifikasi' ? 'Penilaian dapat diisi setelah Ketua Tim memulai asesmen.'

@@ -7,6 +7,7 @@ import * as api from '../api'
 import { JENIS_RPL, rupiah } from '../konstanta'
 import { hitungKelengkapan } from '../kelengkapan'
 import { BarTahap, Dialog, GerbangTahap, Halaman, Kartu, Kerangka, LencanaModeBaca, LencanaStatus, Pemberitahuan, Tombol } from '../ui'
+import { toastBerikutnya } from '../../alur/berikutnya'
 
 // Kode syarat dari cek_syarat_pengajuan() -> halaman perbaikannya.
 const TAUTAN_SYARAT = {
@@ -58,6 +59,7 @@ export default function Ringkasan() {
       await muat()
       setBuka(false)
       toast.success('Pengajuan terkirim ke Sekretariat RPL')
+      toastBerikutnya('diajukan')
     } catch (e) {
       toast.error(e.message.replace(/^Pengajuan belum dapat dikirim:\s*/, 'Belum dapat dikirim: '), { duration: 7000 })
       periksa()
