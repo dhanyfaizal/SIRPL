@@ -93,15 +93,19 @@ Deno.serve(async (req) => {
 
 Langkah:
 1. Baca SEMUA mata kuliah pada transkrip (nama, kode bila ada, SKS, nilai huruf). Jangan menebak baris yang tidak terbaca. Nilai dikonversi ke skala A, AB, B, BC, C, CD, D, E (A- atau B+ ditulis apa adanya tanpa tanda bila skala berbeda, atau null bila tidak dapat dipastikan).
-2. Untuk setiap mata kuliah tujuan di bawah, pilih SATU mata kuliah asal yang capaian/isinya paling setara berdasarkan nama dan SKS. Bila tidak ada yang setara, isi asal dengan null. Satu mata kuliah asal boleh dipakai untuk lebih dari satu tujuan hanya bila memang setara.
-3. Beri tingkat: "cocok" bila nama/isinya jelas sama dan SKS sama atau selisih 1; "mirip" bila hanya serupa atau SKS berbeda jauh.
+2. Untuk setiap mata kuliah tujuan di bawah, pilih SATU mata kuliah asal yang isi keilmuannya setara, terutama berdasarkan NAMA. Tulis nama mata kuliah asal PERSIS seperti di daftar "terbaca" pada kolom asal_nama.
+   - Bila tidak ada yang setara, isi asal_nama dengan null. Lebih baik null daripada memaksakan pasangan.
+   - Jangan memasangkan mata kuliah yang bidangnya berbeda (mis. Pancasila dengan Basis Data, Statistika dengan Tugas Akhir).
+   - Tugas Akhir/Skripsi, Kerja Praktik/PKL, dan KKN hanya boleh dipasangkan dengan tujuan yang sejenis.
+   - Satu mata kuliah asal boleh dipakai untuk lebih dari satu tujuan hanya bila memang setara.
+3. Beri tingkat: "cocok" bila nama sama atau sinonim jelas (mis. "Pendidikan Agama" = "Agama", "Bahasa Inggris" = "Bahasa Inggris I") dan SKS sama atau selisih 1; "mirip" bila isinya beririsan nyata tetapi nama atau SKS berbeda.
 
 Mata kuliah tujuan (id, kode, nama, sks):
 ${JSON.stringify(daftarTujuan)}
 
 Jawab HANYA dengan JSON:
 {"terbaca":[{"nama":"...","kode":"..."|null,"sks":3|null,"nilai":"B"|null}],
- "usulan":[{"mk_id":"<id tujuan>","asal":<indeks pada terbaca>|null,"tingkat":"cocok"|"mirip","alasan":"singkat, maks 15 kata"}]}`
+ "usulan":[{"mk_id":"<id tujuan>","asal_nama":"<nama persis dari terbaca>"|null,"tingkat":"cocok"|"mirip","alasan":"singkat, maks 15 kata"}]}`
 
   const isi: unknown[] = [{ type: 'text', text: perintah }]
   if (teks.trim()) isi.push({ type: 'text', text: `Teks transkrip (hasil ekstraksi PDF):\n${teks}` })
@@ -153,11 +157,24 @@ Jawab HANYA dengan JSON:
     nilai: bersihkanNilai(x?.nilai),
   }))
   const terbaca = semua.filter((x) => x.nama)
+  // Pasangan dicocokkan lewat NAMA, bukan indeks: model sering salah hitung indeks
+  // pada daftar panjang sehingga usulan bergeser satu baris.
+  const norm = (v: unknown) => String(v ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim()
+  const cariAsal = (nama: unknown, indeks: unknown): Asal | null => {
+    const n = norm(nama)
+    if (n) {
+      return terbaca.find((x) => norm(x.nama) === n)
+        ?? terbaca.find((x) => norm(x.nama).startsWith(n) || n.startsWith(norm(x.nama)))
+        ?? null
+    }
+    // Cadangan untuk jawaban format lama (indeks).
+    const i = Number.isInteger(indeks) ? indeks as number : -1
+    return i >= 0 && i < semua.length && semua[i].nama ? semua[i] : null
+  }
   const sah = new Set(ids)
   const usulan = (Array.isArray(hasil?.usulan) ? hasil.usulan : []).map((u: any) => {
-    const i = Number.isInteger(u?.asal) ? u.asal : null
     return {
-      mk_id: String(u?.mk_id ?? ''), asal: i !== null && i >= 0 && i < semua.length && semua[i].nama ? semua[i] : null,
+      mk_id: String(u?.mk_id ?? ''), asal: cariAsal(u?.asal_nama, u?.asal),
       tingkat: u?.tingkat === 'cocok' ? 'cocok' : 'mirip', alasan: String(u?.alasan ?? '').slice(0, 160),
     }
   }).filter((u) => sah.has(u.mk_id))
