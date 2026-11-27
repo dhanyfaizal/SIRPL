@@ -1,5 +1,5 @@
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
-import PendaftarDashboard from './PendaftarDashboard'
 import BaakDashboard from './BaakDashboard'
 import KaprodiDashboard from './KaprodiDashboard'
 import AsessorDashboard from './AsessorDashboard'
@@ -9,6 +9,8 @@ import ExecutiveDashboard from './ExecutiveDashboard'
 
 export default function DashboardRouter() {
   const { role, loading } = useAuth()
+  const [param] = useSearchParams()
+  const lama = param.get('lama') === '1'
 
   if (loading) {
     return (
@@ -19,19 +21,23 @@ export default function DashboardRouter() {
     )
   }
 
-  if (role === 'calon_rpl') return <PendaftarDashboard />
-  if (role === 'pmb') return <PmbDashboard />
-  if (role === 'baak') return <BaakDashboard />
-  if (role?.startsWith('kaprodi_')) return <KaprodiDashboard />
-  if (role === 'asessor') return <AsessorDashboard />
-  if (role === 'admin') return <AdminDashboard />
-  if (role === 'eksekutif') return <ExecutiveDashboard />
+  // Pemohon memakai modul baru (alur Juknis RPL Tipe A).
+  if (role === 'calon_rpl') return <Navigate to="/pemohon" replace />
+  if (role === 'ketua_tim' || role === 'sekretaris') return <Navigate to="/tim" replace />
+  if (role === 'komite') return <Navigate to="/pimpinan" replace />
+  if (role === 'pmb') return lama ? <PmbDashboard /> : <Navigate to="/keuangan" replace />
+  if (role === 'baak') return lama ? <BaakDashboard /> : <Navigate to="/tim" replace />
+  if (role?.startsWith('kaprodi_')) return lama ? <KaprodiDashboard /> : <Navigate to="/asesor" replace />
+  // Asesor memakai modul penilaian baru; dasbor lama untuk pengajuan alur versi 1.
+  if (role === 'asessor') return lama ? <AsessorDashboard /> : <Navigate to="/asesor" replace />
+  if (role === 'admin') return lama ? <AdminDashboard /> : <Navigate to="/admin" replace />
+  if (role === 'eksekutif') return lama ? <ExecutiveDashboard /> : <Navigate to="/pimpinan" replace />
+  if (role === 'lpmp') return <Navigate to="/pimpinan/laporan" replace />
 
   return (
     <div className="card">
       <div className="card-body" style={{ textAlign: 'center', padding: 40 }}>
-        <div style={{ fontSize: 48, marginBottom: 16 }}>🔒</div>
-        <h3>Peran Tidak Dikenal</h3>
+        <h3>Peran tidak dikenal</h3>
         <p style={{ color: 'var(--gray-500)', fontSize: 13, marginTop: 8 }}>
           Akun Anda tidak memiliki peran yang valid untuk mengakses sistem SI-RPL.
         </p>

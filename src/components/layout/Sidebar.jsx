@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, FileText, PlusCircle, BookOpen,
-  LogOut, Shield, Award, Settings, GraduationCap, ClipboardCheck, Star
+  LogOut, Shield, Award, Settings, GraduationCap, ClipboardCheck, Star, ListChecks, FolderOpen, Gavel
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useSidebar } from './AppLayout'
@@ -78,8 +78,8 @@ export default function Sidebar() {
         {/* Menu PMB */}
         {role === 'pmb' && (
           <>
-            <div className="sidebar-section-label">Monitoring PMB</div>
-            <NavItem label="Progress Dokumen" icon={ClipboardCheck} to="/dashboard" />
+            <div className="sidebar-section-label">PMB dan keuangan</div>
+            <NavItem label="Modul PMB" icon={ClipboardCheck} to="/keuangan" />
             <NavItem label="Ulasan & Kepuasan" icon={Star} to="/feedback" />
           </>
         )}
@@ -88,7 +88,9 @@ export default function Sidebar() {
         {role === 'baak' && (
           <>
             <div className="sidebar-section-label">Validasi</div>
-            <NavItem label="Berkas Masuk" icon={ClipboardCheck} to="/dashboard" />
+            <NavItem label="Verifikasi berkas" icon={ClipboardCheck} to="/tim" />
+            <NavItem label="Penetapan NIM RPL" icon={Gavel} to="/pimpinan/nim" />
+            <NavItem label="Repositori pelaporan" icon={FolderOpen} to="/repositori" />
             <NavItem label="Ulasan & Kepuasan" icon={Star} to="/feedback" />
           </>
         )}
@@ -98,6 +100,9 @@ export default function Sidebar() {
           <>
             <div className="sidebar-section-label">Ekstraksi & Rekognisi</div>
             <NavItem label="Evaluasi Transkrip" icon={Award} to="/dashboard" />
+            <NavItem label="Status RPL Mata Kuliah" icon={ListChecks} to="/kurikulum-rpl" />
+            <NavItem label="Penilaian RPL (Juknis)" icon={Gavel} to="/asesor" />
+            <NavItem label="Repositori pelaporan" icon={FolderOpen} to="/repositori" />
           </>
         )}
 
@@ -105,18 +110,27 @@ export default function Sidebar() {
         {role === 'asessor' && (
           <>
             <div className="sidebar-section-label">Asesmen Akademik</div>
-            <NavItem label="Penilaian RPL" icon={GraduationCap} to="/dashboard" />
+            <NavItem label="Penilaian RPL (alur lama)" icon={GraduationCap} to="/dashboard?lama=1" />
+            <NavItem label="Penilaian RPL (Juknis)" icon={Gavel} to="/asesor" />
           </>
         )}
 
         {/* Menu Admin */}
         {role === 'admin' && (
           <>
-            <div className="sidebar-section-label">Studi & Keuangan</div>
-            <NavItem label="Rencana Studi & Biaya" icon={BookOpen} to="/dashboard" />
+            <NavItem label="Konsol Admin" icon={Shield} to="/admin" />
+            <div className="sidebar-section-label">Tim Pengelola RPL</div>
+            <NavItem label="Sekretariat RPL" icon={FolderOpen} to="/tim" />
+            <NavItem label="Modul Asesor" icon={Gavel} to="/asesor" />
+            <NavItem label="Komite, SK, NIM" icon={Gavel} to="/pimpinan" />
+            <NavItem label="Pengaturan dokumen" icon={ClipboardCheck} to="/pengaturan-dokumen" />
+            <NavItem label="Repositori pelaporan" icon={FolderOpen} to="/repositori" />
+            <div className="sidebar-section-label">Alur lama</div>
+            <NavItem label="Pengajuan alur lama" icon={BookOpen} to="/dashboard?lama=1" />
             <div className="sidebar-section-label">Pengaturan Sistem</div>
             <NavItem label="Manajemen Kurikulum" icon={BookOpen} to="/curriculum" />
-            <NavItem label="Manajemen Pengguna" icon={Shield} to="/users" />
+            <NavItem label="Status RPL Mata Kuliah" icon={ListChecks} to="/kurikulum-rpl" />
+            <NavItem label="Manajemen Pengguna" icon={Shield} to="/admin/pengguna" />
             <NavItem label="Ulasan & Kepuasan" icon={Star} to="/feedback" />
           </>
         )}
@@ -126,6 +140,9 @@ export default function Sidebar() {
           <>
             <div className="sidebar-section-label">Laporan Pimpinan</div>
             <NavItem label="Ringkasan Eksekutif" icon={ClipboardCheck} to="/dashboard" />
+            <NavItem label="Komite dan SK RPL" icon={Gavel} to="/pimpinan" />
+            <NavItem label="Tanda tangan dokumen" icon={ClipboardCheck} to="/tanda-tangan" />
+            <NavItem label="Repositori pelaporan" icon={FolderOpen} to="/repositori" />
             <NavItem label="Ulasan & Kepuasan" icon={Star} to="/feedback" />
           </>
         )}
