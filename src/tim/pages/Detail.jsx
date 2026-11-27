@@ -12,6 +12,7 @@ import TabBayar from './detail/TabBayar'
 import TabRiwayat from './detail/TabRiwayat'
 import TabHasil, { STATUS_HASIL } from './detail/TabHasil'
 import { PanelDokumenPengajuan } from '../../dokumen/PanelDokumen'
+import { InfoBerikutnya } from '../../alur/berikutnya'
 
 const TAB = [
   { id: 'berkas', label: 'Berkas dan verifikasi' },
@@ -67,6 +68,7 @@ export default function Detail() {
         {u?.email ? <a className="tm-kontak" href={`mailto:${u.email}`}><Mail size={13} aria-hidden="true" /> {u.email}</a> : null}
         {u?.no_whatsapp ? <a className="tm-kontak" href={`https://wa.me/${u.no_whatsapp.replace(/\D/g, '').replace(/^0/, '62')}`} target="_blank" rel="noreferrer"><Phone size={13} aria-hidden="true" /> {u.no_whatsapp}</a> : null}
       </div>
+      <InfoBerikutnya pengajuan={p} role={role} />
 
       <section className="card tm-tab-kartu">
         <div className="pm-tabs" role="tablist" aria-label="Bagian pengajuan">

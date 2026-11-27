@@ -60,6 +60,7 @@ export default function Sk() {
       const { error } = await supabase.rpc('terbitkan_sk', { p_nomor: form.nomor.trim(), p_tanggal: form.tanggal, p_perihal: form.perihal, p_file: path, p_pengajuan: [...pilih], p_prodi: form.prodi })
       if (error) throw new Error(error.message)
       toast.success(`SK ${form.nomor.trim()} dicatat untuk ${pilih.size} pemohon`)
+      toast('Berikutnya: Sekretaris menerbitkan lampiran F08 (tombol di daftar SK), lalu Ketua STIKOM menandatanganinya. Setelah biaya lunas, BAAK menetapkan NIM.', { duration: 9000 })
       setForm(null); setPilih(new Set())
       await muat()
     } catch (e) { toast.error(e.message) } finally { setSibuk(false) }

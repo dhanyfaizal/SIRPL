@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase'
 import { usePimpinan } from '../PimpinanData'
 import { BOLEH, ringkasHasil } from '../aturan'
 import { Halaman, Kartu, Kerangka, Lencana, PilihSegmen, Tombol } from '../../pemohon/ui'
+import { toastBerikutnya } from '../../alur/berikutnya'
 
 const rupiah = (n) => `Rp${Number(n).toLocaleString('id-ID')}`
 
@@ -39,6 +40,7 @@ export default function Nim() {
       const { error } = await supabase.rpc('tetapkan_nim', { p_pengajuan: p.id, p_nim: nim })
       if (error) throw new Error(error.message)
       toast.success(`NIM ${nim} ditetapkan`)
+      toastBerikutnya('selesai')
       setIsi((s) => { const n = { ...s }; delete n[p.id]; return n })
       await muat()
     } catch (e) { toast.error(e.message) } finally { setSibuk(null) }

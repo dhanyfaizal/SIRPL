@@ -7,6 +7,7 @@ import * as api from '../api'
 import { BUKTI_WAJIB_SAH, JENIS_BUKTI, LABEL_BUKTI } from '../konstanta'
 import { BarTahap, Bidang, BukaBerkas, Dialog, GerbangTahap, Halaman, Kartu, Kerangka, Lencana, LencanaModeBaca, Pemberitahuan, PilihBerkas, Tombol, TombolLanjut } from '../ui'
 import { hitungKelengkapan } from '../kelengkapan'
+import { toastBerikutnya } from '../../alur/berikutnya'
 
 const KOSONG = { jenis: '', nama_dokumen: '', deskripsi: '', tautan: '', disahkan_atasan: false, mekanisme: '' }
 
@@ -113,6 +114,7 @@ export default function Bukti() {
       await api.kirimBuktiTambahan(pengajuan.id)
       await muat()
       toast.success('Bukti tambahan dikirim ke asesor')
+      toastBerikutnya('asesmen')
     } catch (e) { toast.error(e.message) } finally { setSibuk(false) }
   }
 

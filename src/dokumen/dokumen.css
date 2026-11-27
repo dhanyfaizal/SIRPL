@@ -20,7 +20,9 @@
 .dk-kaki { margin-top: 28px; padding-top: 8px; border-top: 1px solid #ccc; font-size: 9px; color: #555; }
 .dk-dicabut::after { content: 'DICABUT'; position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) rotate(-24deg); font-size: 96px; font-weight: 800; color: rgba(220, 38, 38, .14); letter-spacing: 8px; pointer-events: none; }
 
-.dk-verif-latar { min-height: 100vh; background: var(--gray-50, #f8fafc); padding: 32px 16px; }
+/* html/body memakai overflow: hidden (tata letak aplikasi); halaman mandiri menggulir di wadah ini sendiri. */
+.dk-verif-latar { height: 100vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--gray-50, #f8fafc); padding: 32px 16px; }
+@media print { .dk-verif-latar { height: auto; overflow: visible; padding: 0; } }
 .dk-verif, .dk-mandiri { max-width: 720px; margin: 0 auto; background: var(--surface, #fff); border: 1px solid var(--gray-200); border-radius: 14px; padding: 24px; }
 .dk-mandiri { max-width: 960px; background: transparent; border: 0; padding: 0; }
 .dk-verif-kop { display: flex; gap: 12px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--gray-200); margin-bottom: 16px; }

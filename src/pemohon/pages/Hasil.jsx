@@ -7,6 +7,7 @@ import * as api from '../api'
 import { HASIL_TERLIHAT, KEPUTUSAN, tanggal } from '../konstanta'
 import { usang } from '../../dokumen/PanelDokumen'
 import { BukaBerkas, Dialog, Halaman, Kartu, Kerangka, Lencana, LencanaStatus, Pemberitahuan, Tombol } from '../ui'
+import { toastBerikutnya } from '../../alur/berikutnya'
 
 export default function Hasil() {
   const { siap, data, pengajuan, muat } = usePemohon()
@@ -58,6 +59,7 @@ export default function Hasil() {
       await muat()
       setDialog(null)
       toast.success('Hasil disetujui dan diteruskan ke Komite RPL')
+      toastBerikutnya('menunggu_komite')
     } catch (e) { toast.error(e.message) } finally { setSibuk(false) }
   }
 
@@ -69,6 +71,7 @@ export default function Hasil() {
       await muat()
       setDialog(null)
       toast.success('Sanggahan dikirim. Anda dapat menambah bukti pendukung di halaman Bukti portofolio.')
+      toastBerikutnya('klarifikasi')
     } catch (e) { toast.error(e.message) } finally { setSibuk(false) }
   }
 
