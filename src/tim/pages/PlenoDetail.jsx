@@ -43,6 +43,10 @@ export default function PlenoDetail() {
   const draf = pleno.status !== 'ditetapkan'
   const bolehCatat = draf && ['admin', 'ketua_tim', 'sekretaris'].includes(role)
   const bolehTetapkan = draf && ['admin', 'ketua_tim'].includes(role)
+  // Koreksi setelah penetapan (salah peserta, jabatan, nomor BA) hanya oleh Admin; basis data juga membatasi ke Admin.
+  const bolehKoreksi = !draf && role === 'admin'
+  const bolehInfo = bolehCatat || bolehKoreksi
+  const bolehPeserta = bolehCatat || bolehKoreksi
   const f = info || { tanggal: pleno.tanggal || '', tempat: pleno.tempat || '', nomor_berita_acara: pleno.nomor_berita_acara || '', notulen: pleno.notulen || '' }
   const peserta = data.pesertaPleno.filter((x) => x.pleno_id === id)
   const nama = (pid) => peta.pemohon[data.pengajuan.find((p) => p.id === pid)?.user_id]?.nama_lengkap || 'Pemohon'
@@ -68,6 +72,10 @@ export default function PlenoDetail() {
     const hasil = await api.tambahPeserta({ pleno_id: id, profile_id: pesertaBaru.profile_id, jabatan_dalam_pleno: pesertaBaru.jabatan || null, urutan: peserta.length + 1 })
     ubah((d) => ({ pesertaPleno: [...d.pesertaPleno, hasil] })); setPesertaBaru({ profile_id: '', jabatan: 'Anggota' })
   })
+  const ubahJabatan = (pid, jabatan) => jalankan(`jb-${pid}`, async () => {
+    const hasil = await api.ubahPeserta(id, pid, { jabatan_dalam_pleno: jabatan.trim() || null })
+    ubah((d) => ({ pesertaPleno: d.pesertaPleno.map((x) => (x.pleno_id === id && x.profile_id === pid ? hasil : x)) }))
+  }, 'Jabatan dalam pleno disimpan')
   const buangPeserta = (pid) => jalankan(`ps-${pid}`, async () => {
     await api.hapusPeserta(id, pid)
     ubah((d) => ({ pesertaPleno: d.pesertaPleno.filter((x) => !(x.pleno_id === id && x.profile_id === pid)) }))
@@ -120,13 +128,20 @@ export default function PlenoDetail() {
             : 'Ketua Tim menerbitkan Surat Hasil (dan F09 untuk transfer) di tab Dokumen setiap pengajuan; pemohon lalu menyetujui atau mengajukan sanggahan'}</span>
       </div>
 
-      <Kartu judul="Data pleno" kaki={bolehCatat && info ? <Tombol ikon={Save} sibuk={sibuk === 'info'} onClick={simpanInfo}>Simpan</Tombol> : null}>
+      {bolehKoreksi ? (
+        <Pemberitahuan jenis="amber" judul="Mode koreksi Admin">
+          Pleno sudah ditetapkan. Data pleno, peserta, dan jabatannya hanya diubah untuk memperbaiki kekeliruan. Setelah itu
+          gunakan <b>Terbitkan ulang</b> pada Berita Acara Pleno (F11) di bawah, agar daftar penanda tangan dan isinya mengikuti data terbaru
+          (F11 lama otomatis dicabut, tanda tangan yang sudah ada perlu diulang).
+        </Pemberitahuan>
+      ) : null}
+      <Kartu judul="Data pleno" kaki={bolehInfo && info ? <Tombol ikon={Save} sibuk={sibuk === 'info'} onClick={simpanInfo}>Simpan</Tombol> : null}>
         <div className="pm-form-2">
-          <Bidang label="Tanggal" wajib><input className="input" type="date" value={f.tanggal} disabled={!bolehCatat} onChange={(e) => setInfo({ ...f, tanggal: e.target.value })} /></Bidang>
-          <Bidang label="Tempat"><input className="input" value={f.tempat} disabled={!bolehCatat} onChange={(e) => setInfo({ ...f, tempat: e.target.value })} /></Bidang>
-          <Bidang label="Nomor berita acara (F11)" hint="Kosongkan untuk memakai nomor otomatis Berita Acara (F11) saat diterbitkan."><input className="input" value={f.nomor_berita_acara} disabled={!bolehCatat} onChange={(e) => setInfo({ ...f, nomor_berita_acara: e.target.value })} /></Bidang>
+          <Bidang label="Tanggal" wajib><input className="input" type="date" value={f.tanggal} disabled={!bolehInfo} onChange={(e) => setInfo({ ...f, tanggal: e.target.value })} /></Bidang>
+          <Bidang label="Tempat"><input className="input" value={f.tempat} disabled={!bolehInfo} onChange={(e) => setInfo({ ...f, tempat: e.target.value })} /></Bidang>
+          <Bidang label="Nomor berita acara (F11)" hint="Kosongkan untuk memakai nomor otomatis Berita Acara (F11) saat diterbitkan."><input className="input" value={f.nomor_berita_acara} disabled={!bolehInfo} onChange={(e) => setInfo({ ...f, nomor_berita_acara: e.target.value })} /></Bidang>
           <div />
-          <Bidang label="Notulen / catatan pleno" lebar><textarea className="input" rows={3} value={f.notulen} disabled={!bolehCatat} onChange={(e) => setInfo({ ...f, notulen: e.target.value })} /></Bidang>
+          <Bidang label="Notulen / catatan pleno" lebar><textarea className="input" rows={3} value={f.notulen} disabled={!bolehInfo} onChange={(e) => setInfo({ ...f, notulen: e.target.value })} /></Bidang>
         </div>
       </Kartu>
 
@@ -135,13 +150,17 @@ export default function PlenoDetail() {
           {peserta.map((x) => (
             <li key={x.profile_id} className="tm-baris">
               <span className="pm-grow"><span className="pm-tebal">{peta.staf[x.profile_id]?.nama_lengkap || 'Peserta'}</span><span className="pm-kecil"> · {LABEL_PERAN[peta.staf[x.profile_id]?.role] || ''}</span></span>
-              <span className="pm-kecil">{x.jabatan_dalam_pleno || '-'}</span>
-              {bolehCatat ? <button type="button" className="btn btn-ghost btn-icon" aria-label="Hapus peserta" disabled={sibuk === `ps-${x.profile_id}`} onClick={() => buangPeserta(x.profile_id)}><Trash2 size={14} /></button> : null}
+              {bolehPeserta ? (
+                <input className="input" style={{ maxWidth: 200 }} defaultValue={x.jabatan_dalam_pleno || ''} aria-label="Jabatan dalam pleno" placeholder="Ketua / Sekretaris / Anggota"
+                  disabled={sibuk === `jb-${x.profile_id}`}
+                  onBlur={(e) => { if (e.target.value.trim() !== (x.jabatan_dalam_pleno || '')) ubahJabatan(x.profile_id, e.target.value) }} />
+              ) : <span className="pm-kecil">{x.jabatan_dalam_pleno || '-'}</span>}
+              {bolehPeserta ? <button type="button" className="btn btn-ghost btn-icon" aria-label="Hapus peserta" disabled={sibuk === `ps-${x.profile_id}`} onClick={() => buangPeserta(x.profile_id)}><Trash2 size={14} /></button> : null}
             </li>
           ))}
           {!peserta.length ? <li><p className="pm-kosong">Belum ada peserta.</p></li> : null}
         </ul>
-        {bolehCatat ? (
+        {bolehPeserta ? (
           <div className="card-body pl-peserta-baris">
             <select className="input" value={pesertaBaru.profile_id} onChange={(e) => setPesertaBaru((s) => ({ ...s, profile_id: e.target.value }))} aria-label="Pilih peserta">
               <option value="">Pilih peserta</option>
