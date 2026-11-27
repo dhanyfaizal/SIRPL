@@ -108,7 +108,14 @@ Jawab HANYA dengan JSON:
     const badan = await r.json().catch(() => null)
     if (!r.ok) {
       await catat(false)
-      return json({ galat: `Layanan AISYS menolak permintaan (${r.status})` }, 502)
+      // Pesan yang dapat ditindaklanjuti: 401/403 hampir selalu kunci API yang salah/dicabut atau tanpa akses model.
+      const pesan = r.status === 401 || r.status === 403
+        ? `Kunci layanan AISYS ditolak penyedia (${r.status}). Admin: periksa secret AISYS_API_KEY (kunci aktif, saldo, dan akses model ${model})`
+        : r.status === 402 || r.status === 429
+          ? `Kuota atau saldo layanan AISYS habis/terbatas (${r.status}). Coba lagi nanti atau isi manual`
+          : `Layanan AISYS menolak permintaan (${r.status})`
+      console.error('aisys: penyedia menolak', r.status, JSON.stringify(badan)?.slice(0, 300))
+      return json({ galat: pesan }, 502)
     }
     const konten = String(badan?.choices?.[0]?.message?.content ?? '').replace(/^```(json)?|```$/g, '').trim()
     hasil = JSON.parse(konten)
