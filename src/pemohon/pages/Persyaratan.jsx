@@ -180,8 +180,12 @@ function FormPribadi({ daftar, ro }) {
 // ── Bagian 3: perguruan tinggi asal (transfer kredit) ───────────
 function FormPt({ daftar, ro }) {
   const { data, pengajuan, ubah } = usePemohon()
+  // Bila belum diisi, ambil dari Pendidikan terakhir (bagian Data pribadi) agar pemohon tidak mengetik ulang.
+  const bio = data.biodata || {}
+  const dariPendidikan = !pengajuan.pt_asal && ['D1', 'D2', 'D3', 'D4', 'S1'].includes(bio.pendidikan_terakhir) && !!bio.nama_sekolah_pt
   const [f, setF] = useState({
-    pt_asal: pengajuan.pt_asal || '', prodi_asal: pengajuan.prodi_asal || '',
+    pt_asal: pengajuan.pt_asal || (dariPendidikan ? bio.nama_sekolah_pt : ''),
+    prodi_asal: pengajuan.prodi_asal || (dariPendidikan ? (bio.prodi_pendidikan_terakhir || '') : ''),
     status_pddikti_asal: pengajuan.status_pddikti_asal || '', tanggal_mengundurkan_diri: pengajuan.tanggal_mengundurkan_diri || '',
   })
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v && v.target ? v.target.value : v }))
@@ -208,7 +212,9 @@ function FormPt({ daftar, ro }) {
           <span className="input-label">Perguruan tinggi asal <span className="pm-wajib">*</span></span>
           <Combobox nilai={f.pt_asal} onUbah={set('pt_asal')} bolehKetik nonaktif={ro} label="Perguruan tinggi asal"
             opsi={data.refPt.map((x) => ({ nilai: x.nama, label: x.nama }))} placeholder="Cari perguruan tinggi" />
-          <span className="pm-hint">Tidak ada di daftar? Ketik nama lengkapnya, lalu pilih "Gunakan".</span>
+          <span className="pm-hint">{dariPendidikan && f.pt_asal === bio.nama_sekolah_pt
+            ? 'Diisi otomatis dari Pendidikan terakhir. Ubah bila perguruan tinggi asal transfer berbeda.'
+            : 'Tidak ada di daftar? Ketik nama lengkapnya, lalu pilih "Gunakan".'}</span>
         </div>
         <Bidang label="Program studi asal"><input className="input" value={f.prodi_asal} onChange={set('prodi_asal')} readOnly={ro} /></Bidang>
         <Bidang label="Status di PDDikti" wajib>
@@ -265,7 +271,7 @@ function FormBerkas({ daftar, ro }) {
           const ada = !!pengajuan[b.kolom]
           return (
             <li key={b.kolom}>
-              <span className="pm-grow"><span className="pm-tebal">{b.label}</span><span className="pm-kecil"> · {w ? 'wajib' : 'bila ada'}</span></span>
+              <span className="pm-grow"><span className="pm-tebal">{b.label}</span> <span className={w ? 'pm-tanda pm-tanda-wajib' : 'pm-tanda pm-tanda-opsional'}>{w ? 'Wajib' : 'Bila ada'}</span></span>
               {ada ? <Lencana warna="green">Terunggah</Lencana> : w ? <Lencana warna="amber">Belum ada</Lencana> : null}
               <BukaBerkas path={pengajuan[b.kolom]} />
               {!ro ? <PilihBerkas label={ada ? 'Ganti' : 'Unggah'} sibuk={sibuk === b.kolom} onPilih={(f) => unggah(b.kolom, f)} /> : null}
@@ -397,7 +403,7 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
         </div>
       ) : (
         <div className="table-wrap">
-          <table className="pm-tabel">
+          <table className="pm-tabel pm-tabel-belang">
             <thead><tr><th style={{ width: 130 }}>Kode</th><th>Mata kuliah</th><th style={{ width: 60 }}>SKS</th>
               {q || tab === 'dipilih' ? <th style={{ width: 70 }}>Smt</th> : null}<th style={{ width: 280 }}>Diajukan melalui</th></tr></thead>
             <tbody>

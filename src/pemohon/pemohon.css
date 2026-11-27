@@ -287,3 +287,18 @@
 .alur-berikut b { color: var(--gray-900); font-weight: 600; }
 .alur-giliran { background: var(--indigo-50); border-color: var(--indigo-100); }
 .alur-giliran svg, .alur-giliran b { color: var(--indigo-700); }
+
+/* Penanda berkas wajib vs bila ada */
+.pm-tanda { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 18px; vertical-align: 1px; border: 1px solid transparent; }
+.pm-tanda-wajib { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.pm-tanda-opsional { background: var(--gray-100); color: var(--gray-600); border-color: var(--gray-200); }
+[data-theme="dark"] .pm-tanda-wajib { background: rgba(239, 68, 68, .15); color: #fca5a5; border-color: rgba(239, 68, 68, .35); }
+[data-theme="dark"] .pm-tanda-opsional { background: rgba(148, 163, 184, .12); color: #cbd5e1; border-color: rgba(148, 163, 184, .25); }
+
+/* Baris belang (banded rows) untuk tabel panjang */
+.pm-tabel-belang tbody tr:nth-child(even) td { background: var(--gray-50); }
+.pm-tabel-belang tbody tr:hover td { background: #eff6ff; }
+[data-theme="dark"] .pm-tabel-belang tbody tr:nth-child(even) td { background: rgba(148, 163, 184, .07); }
+[data-theme="dark"] .pm-tabel-belang tbody tr:hover td { background: rgba(59, 130, 246, .12); }
+.pm-mk-kartu-daftar > .pm-mk-kartu:nth-child(even):not(.is-on) { background: var(--gray-50); }
+[data-theme="dark"] .pm-mk-kartu-daftar > .pm-mk-kartu:nth-child(even):not(.is-on) { background: rgba(148, 163, 184, .07); }
