@@ -80,7 +80,7 @@ function FormBukti({ awal, onTutup }) {
         <span className="input-label">Berkas atau tautan <span className="pm-wajib">*</span></span>
         <div className="pm-baris-aksi">
           <PilihBerkas label={file ? 'Ganti berkas' : awal?.file_url ? 'Ganti berkas' : 'Pilih berkas'} onPilih={setFile} />
-          <span className="pm-kecil">{file ? file.name : awal?.file_url ? 'Berkas sudah ada' : 'PDF, JPG, atau PNG, maks 10 MB'}</span>
+          <span className="pm-kecil">{file ? file.name : awal?.file_url ? 'Berkas sudah ada' : `PDF, JPG, atau PNG, maks ${api.MAKS_BERKAS_MB} MB`}</span>
         </div>
         <input className="input" placeholder="Atau tautan (mis. repositori proyek, video demo)" value={f.tautan} onChange={set('tautan')} />
       </div>

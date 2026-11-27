@@ -302,3 +302,29 @@
 [data-theme="dark"] .pm-tabel-belang tbody tr:hover td { background: rgba(59, 130, 246, .12); }
 .pm-mk-kartu-daftar > .pm-mk-kartu:nth-child(even):not(.is-on) { background: var(--gray-50); }
 [data-theme="dark"] .pm-mk-kartu-daftar > .pm-mk-kartu:nth-child(even):not(.is-on) { background: rgba(148, 163, 184, .07); }
+
+/* Usulan AISYS di bagian Mata kuliah yang diajukan */
+.pm-aisys { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin: 12px 20px 0; padding: 12px 14px; border: 1px solid var(--indigo-100, #e0e7ff); background: var(--indigo-50, #eef2ff); border-radius: var(--radius-sm); }
+.pm-aisys .pm-grow { flex: 999 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pm-aisys-saring { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--gray-700); min-height: 36px; cursor: pointer; }
+.pm-aisys-saring input { width: 16px; height: 16px; accent-color: var(--indigo-600, #4f46e5); }
+.pm-usul { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.pm-usul-isi { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pm-usul-nama { color: var(--gray-900); font-weight: 500; }
+.pm-usul-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--gray-600); }
+.pm-usul-beda { color: #b45309; }
+.pm-usul-kosong { color: var(--gray-500); }
+.pm-usul-dipakai { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--indigo-700, #4338ca); }
+.pm-usul-muat { display: flex; flex-direction: column; gap: 6px; }
+.pm-usul-muat .skeleton { display: block; height: 10px; width: 70%; }
+.pm-usul-muat .skeleton + .skeleton { height: 8px; width: 40%; }
+.pm-usul-kartu { margin: 6px 0 8px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--gray-50); display: flex; flex-direction: column; gap: 4px; }
+.pm-tingkat { display: inline-flex; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
+.pm-tingkat-cocok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.pm-tingkat-mirip { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.pm-tabel-belang tbody tr.pm-baris-dipilih td { background: var(--indigo-50, #eef2ff); }
+[data-theme="dark"] .pm-aisys { background: rgba(99, 102, 241, .12); border-color: rgba(99, 102, 241, .3); }
+[data-theme="dark"] .pm-usul-dipakai { color: #a5b4fc; }
+[data-theme="dark"] .pm-tingkat-cocok { background: rgba(34, 197, 94, .15); color: #86efac; border-color: rgba(34, 197, 94, .3); }
+[data-theme="dark"] .pm-tingkat-mirip { background: rgba(245, 158, 11, .15); color: #fcd34d; border-color: rgba(245, 158, 11, .3); }
+[data-theme="dark"] .pm-tabel-belang tbody tr.pm-baris-dipilih td { background: rgba(99, 102, 241, .14); }

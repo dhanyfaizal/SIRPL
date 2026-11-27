@@ -140,8 +140,41 @@ function namaAman(nama) {
   return (nama || 'berkas').normalize('NFKD').replace(/[^\w.-]+/g, '_').slice(-80)
 }
 
-export async function unggahBerkas(userId, pengajuanId, file, awalan) {
-  if (file.size > 10 * 1024 * 1024) throw new Error('Ukuran berkas maksimal 10 MB')
+export const MAKS_BERKAS_MB = 3
+const SISI_FOTO = 2000
+
+// Foto (JPG/PNG/WebP) diperkecil di peramban sebelum diunggah: sisi terpanjang
+// 2000 px, JPEG kualitas 80%. Foto ponsel 3–8 MB biasanya menjadi < 1 MB dan
+// tetap terbaca. PDF tidak diubah.
+async function kecilkanFoto(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size <= 700 * 1024) return file
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((ok, gagal) => {
+      const i = new Image()
+      i.onload = () => ok(i)
+      i.onerror = gagal
+      i.src = url
+    })
+    const k = Math.min(1, SISI_FOTO / Math.max(img.naturalWidth, img.naturalHeight))
+    const c = document.createElement('canvas')
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k)
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height)
+    ctx.drawImage(img, 0, 0, c.width, c.height)
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8))
+    if (!blob || blob.size >= file.size) return file
+    return new File([blob], (file.name || 'foto').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })
+  } catch { return file } finally { URL.revokeObjectURL(url) }
+}
+
+export async function unggahBerkas(userId, pengajuanId, fileAsli, awalan) {
+  const file = await kecilkanFoto(fileAsli)
+  if (file.size > MAKS_BERKAS_MB * 1024 * 1024) {
+    throw new Error(file.type === 'application/pdf'
+      ? `Ukuran PDF maksimal ${MAKS_BERKAS_MB} MB. Pindai ulang dengan resolusi 150–200 dpi atau kompres PDF terlebih dahulu`
+      : `Ukuran berkas maksimal ${MAKS_BERKAS_MB} MB`)
+  }
   const path = `${userId}/${pengajuanId}/${awalan}_${Date.now()}_${namaAman(file.name)}`
   cek(await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false }))
   return path

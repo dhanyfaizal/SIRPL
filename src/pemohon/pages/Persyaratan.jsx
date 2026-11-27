@@ -4,6 +4,7 @@ import { Check, Lock, Pencil } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../../contexts/AuthContext'
 import { usePemohon } from '../PemohonData'
+import { usulanTranskripPemohon } from '../../asesor/aisys'
 import * as api from '../api'
 import { JENIS_RPL, STATUS_PDDIKTI, tanggal } from '../konstanta'
 import { BERKAS, hitungKelengkapan, mkTertutup, perluTanggalKeluar } from '../kelengkapan'
@@ -264,7 +265,7 @@ function FormBerkas({ daftar, ro }) {
   }
   return (
     <div className="pm-tumpuk-besar">
-      <p className="pm-kecil">PDF, JPG, atau PNG, maksimal 10 MB per berkas.</p>
+      <p className="pm-kecil">PDF, JPG, atau PNG, maksimal {api.MAKS_BERKAS_MB} MB per berkas. Foto otomatis diperkecil sebelum diunggah.</p>
       <ul className="pm-checklist pm-checklist-rapat">
         {BERKAS.map((b) => {
           const w = b.wajibUntuk.includes(pengajuan.jenis_rpl)
@@ -283,9 +284,31 @@ function FormBerkas({ daftar, ro }) {
   )
 }
 
+// ── Usulan AISYS: MK asal dari transkrip yang serupa dengan MK kurikulum ──
+function SelUsulan({ u, mk, dipakai, bisaPakai, onPakai, memuat }) {
+  if (memuat) return <div className="pm-usul-muat" aria-hidden="true"><span className="skeleton" /><span className="skeleton" /></div>
+  if (!u) return <span className="pm-kecil pm-usul-kosong">Tidak ditemukan di transkrip</span>
+  const a = u.asal || {}
+  const bedaSks = a.sks && a.sks !== mk.sks
+  return (
+    <div className="pm-usul">
+      <div className="pm-usul-isi">
+        <span className="pm-usul-nama">{a.nama}</span>
+        <span className="pm-usul-meta">
+          <span className={`pm-tingkat pm-tingkat-${u.tingkat === 'cocok' ? 'cocok' : 'mirip'}`}>{u.tingkat === 'cocok' ? 'Cocok' : 'Mirip, periksa'}</span>
+          {a.sks ? `${a.sks} SKS` : 'SKS ?'}{a.nilai ? ` · Nilai ${a.nilai}` : ''}
+          {bedaSks ? <span className="pm-usul-beda">· SKS berbeda</span> : null}
+        </span>
+      </div>
+      {dipakai ? <span className="pm-usul-dipakai"><Check size={13} aria-hidden="true" /> Dipakai</span>
+        : bisaPakai ? <button type="button" className="btn btn-secondary btn-sm" onClick={onPakai} aria-label={`Pakai usulan untuk ${mk.nama_mk}`}>Pakai</button> : null}
+    </div>
+  )
+}
+
 // ── Bagian 5: mata kuliah per tab semester ──────────────────────
 function FormMataKuliah({ daftar, ro, setInfo }) {
-  const { data, pengajuan, muatDetail } = usePemohon()
+  const { data, pengajuan, muatDetail, ubah } = usePemohon()
   const kecil = useLayarKecil()
   const awal = useMemo(() => Object.fromEntries(data.mkDiajukan.map((m) => [m.mk_id, m.mekanisme])), [data.mkDiajukan])
   const [pilih, setPilih] = useState(awal)
@@ -299,6 +322,37 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
   if (['perolehan', 'gabungan'].includes(pengajuan.jenis_rpl)) opsi.push({ v: 'perolehan', l: 'Perolehan' })
 
   const tertutup = mkTertutup
+
+  // Usulan AISYS hanya berlaku untuk berkas transkrip yang dibaca.
+  const bisaTransfer = opsi.some((o) => o.v === 'transfer')
+  const [bacaKabar, setBacaKabar] = useState(null)
+  const [hanyaUsul, setHanyaUsul] = useState(false)
+  const ua = pengajuan.usulan_aisys
+  const usulan = ua && ua.transkrip === pengajuan.file_transkrip_url ? ua : null
+  const usulMap = useMemo(() => Object.fromEntries((usulan?.usulan || []).filter((u) => u.asal).map((u) => [u.mk_id, u])), [usulan])
+  const tampilAisys = bisaTransfer && !!pengajuan.file_transkrip_url && (!ro || !!usulan)
+  const kolomUsul = bisaTransfer && (!!usulan || !!bacaKabar)
+  const cocokBelum = data.mataKuliah.filter((mk) => usulMap[mk.id]?.tingkat === 'cocok' && !tertutup(mk) && pilih[mk.id] !== 'transfer')
+  const nCocok = Object.values(usulMap).filter((u) => u.tingkat === 'cocok').length
+  const bacaUsulan = async () => {
+    setBacaKabar('Menyiapkan')
+    try {
+      const h = await usulanTranskripPemohon(pengajuan.id, pengajuan.file_transkrip_url, setBacaKabar)
+      const simpan = { transkrip: h.transkrip, waktu: h.waktu, jumlah_terbaca: h.jumlah_terbaca, usulan: h.usulan }
+      ubah((d) => ({ pengajuan: { ...d.pengajuan, usulan_aisys: simpan } }))
+      toast.success(h.usulan.length ? `${h.usulan.length} mata kuliah serupa ditemukan` : 'Tidak ada mata kuliah serupa yang ditemukan')
+    } catch (e) { toast.error(e.message) } finally { setBacaKabar(null) }
+  }
+  const pakai = (mk) => setPilih((s) => ({ ...s, [mk.id]: 'transfer' }))
+  const pakaiSemua = () => setPilih((s) => {
+    const baru = { ...s }
+    cocokBelum.forEach((mk) => { baru[mk.id] = 'transfer' })
+    return baru
+  })
+  const selUsul = (mk) => (
+    <SelUsulan u={usulMap[mk.id]} mk={mk} memuat={!!bacaKabar} dipakai={pilih[mk.id] === 'transfer'}
+      bisaPakai={!ro && !tertutup(mk)} onPakai={() => pakai(mk)} />
+  )
   const alasanTutup = (mk) => mk.is_tugas_akhir ? 'Tugas akhir, tidak dapat direkognisi' : mk.rangkaian_ta ? 'Rangkaian tugas akhir, tidak dapat direkognisi' : `Tidak dibuka untuk RPL${mk.alasan_tidak_rpl ? `: ${mk.alasan_tidak_rpl}` : ''}`
   const harusDiganti = data.mataKuliah.filter((mk) => tertutup(mk) && pilih[mk.id])
   const sks = (f) => Object.entries(pilih).filter(([, m]) => m && f(m)).reduce((n, [id]) => n + (data.mataKuliah.find((k) => k.id === id)?.sks || 0), 0)
@@ -331,6 +385,7 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
 
   const q = cari.trim().toLowerCase()
   const daftarMk = data.mataKuliah.filter((mk) => {
+    if (hanyaUsul && usulan && !usulMap[mk.id]) return false
     if (q) return mk.nama_mk.toLowerCase().includes(q) || mk.kode_mk.toLowerCase().includes(q)
     if (tab === 'dipilih') return !!pilih[mk.id]
     return (mk.semester || 1) === tab
@@ -370,6 +425,40 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
           </Pemberitahuan>
         </div>
       ) : null}
+      {tampilAisys ? (
+        <div className="pm-aisys">
+          {bacaKabar ? (
+            <div className="pm-grow">
+              <div className="pm-tebal">Membaca transkrip…</div>
+              <div className="pm-kecil">{bacaKabar}. Anda tetap bisa memilih mata kuliah sambil menunggu.</div>
+            </div>
+          ) : usulan ? (
+            <>
+              <div className="pm-grow">
+                <div className="pm-tebal">Usulan dari transkrip: {nCocok} cocok, {Object.keys(usulMap).length - nCocok} mirip, dari {usulan.jumlah_terbaca || 0} baris transkrip</div>
+                <div className="pm-kecil">"Pakai" mengisi pilihan Transfer. Periksa usulan berlabel Mirip sebelum dipakai; asesor tetap memeriksa setiap padanan.</div>
+              </div>
+              <label className="pm-aisys-saring">
+                <input type="checkbox" checked={hanyaUsul} onChange={(e) => setHanyaUsul(e.target.checked)} /> Tampilkan yang ada usulan saja
+              </label>
+              {!ro ? (
+                <div className="pm-baris-aksi">
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={bacaUsulan}>Baca ulang</button>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={pakaiSemua} disabled={!cocokBelum.length}>Pakai semua yang cocok ({cocokBelum.length})</button>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className="pm-grow">
+                <div className="pm-tebal">{ua ? 'Transkrip sudah diganti' : 'Transkrip sudah terunggah'}</div>
+                <div className="pm-kecil">AISYS dapat membaca transkrip dan mencarikan mata kuliah asal yang serupa dengan kurikulum. Hasilnya hanya usulan; batas 3 kali per hari.</div>
+              </div>
+              <button type="button" className="btn btn-primary btn-sm" onClick={bacaUsulan}>Baca transkrip untuk usulan</button>
+            </>
+          )}
+        </div>
+      ) : null}
       <div className="pm-mk-alat">
         <div className="pm-input-ikon pm-cari">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
@@ -391,6 +480,7 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
             <div key={mk.id} className={`pm-mk-kartu${pilih[mk.id] ? ' is-on' : ''}${tertutup(mk) ? ' is-off' : ''}`}>
               <div className="pm-kecil">{mk.kode_mk} · {mk.sks} SKS · Smt {mk.semester}</div>
               <div className="pm-tebal">{mk.nama_mk}</div>
+              {kolomUsul ? <div className="pm-usul-kartu"><span className="pm-kecil">Dari transkrip:</span> {selUsul(mk)}</div> : null}
               {tertutup(mk) && !pilih[mk.id] ? <span className="badge-pill badge-slate"><Lock size={11} /> {alasanTutup(mk)}</span> : tertutup(mk) ? (
                 <PilihSegmen penuh label={`Mekanisme ${mk.nama_mk}`} pilihan={[{ v: '', l: 'Tidak' }, opsi.find((o) => o.v === pilih[mk.id]) || { v: pilih[mk.id], l: 'Dipilih' }]} nilai={pilih[mk.id]} nonaktif={ro}
                   onUbah={(v) => setPilih((s) => ({ ...s, [mk.id]: v }))} />
@@ -405,14 +495,16 @@ function FormMataKuliah({ daftar, ro, setInfo }) {
         <div className="table-wrap">
           <table className="pm-tabel pm-tabel-belang">
             <thead><tr><th style={{ width: 130 }}>Kode</th><th>Mata kuliah</th><th style={{ width: 60 }}>SKS</th>
-              {q || tab === 'dipilih' ? <th style={{ width: 70 }}>Smt</th> : null}<th style={{ width: 280 }}>Diajukan melalui</th></tr></thead>
+              {q || tab === 'dipilih' ? <th style={{ width: 70 }}>Smt</th> : null}
+              {kolomUsul ? <th style={{ width: 320 }}>Usulan dari transkrip asal</th> : null}<th style={{ width: 280 }}>Diajukan melalui</th></tr></thead>
             <tbody>
               {daftarMk.map((mk) => (
-                <tr key={mk.id} className={tertutup(mk) && !pilih[mk.id] ? 'pm-redup' : ''}>
+                <tr key={mk.id} className={tertutup(mk) && !pilih[mk.id] ? 'pm-redup' : pilih[mk.id] ? 'pm-baris-dipilih' : ''}>
                   <td className="pm-kecil">{mk.kode_mk}</td>
                   <td>{mk.nama_mk}{tertutup(mk) ? <div className={pilih[mk.id] ? 'pm-kecil pm-merah' : 'pm-kecil'}>{alasanTutup(mk)}{pilih[mk.id] ? '. Ubah ke "Tidak".' : ''}</div> : null}</td>
                   <td>{mk.sks}</td>
                   {q || tab === 'dipilih' ? <td className="pm-kecil">{mk.semester}</td> : null}
+                  {kolomUsul ? <td>{selUsul(mk)}</td> : null}
                   <td>{tertutup(mk) && !pilih[mk.id] ? <span className="badge-pill badge-slate"><Lock size={11} /> Tidak dibuka</span> : tertutup(mk) ? (
                     <PilihSegmen label={`Mekanisme ${mk.nama_mk}`} pilihan={[{ v: '', l: 'Tidak' }, opsi.find((o) => o.v === pilih[mk.id]) || { v: pilih[mk.id], l: 'Dipilih' }]} nilai={pilih[mk.id]} nonaktif={ro}
                       onUbah={(v) => setPilih((s) => ({ ...s, [mk.id]: v }))} />

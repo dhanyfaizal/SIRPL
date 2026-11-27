@@ -1,9 +1,12 @@
-// Edge Function "aisys": alat bantu asesor membaca transkrip dan mengusulkan
-// pasangan mata kuliah asal untuk mata kuliah transfer yang diajukan.
-// Keputusan tetap di tangan asesor; hasil hanya mengisi formulir sebagai usulan.
+// Edge Function "aisys": membaca transkrip dan mengusulkan padanan mata kuliah.
+// Hasil hanya usulan; keputusan tetap di tangan asesor.
 //
 //   POST { tugas: 'transkrip', pengajuan_id, teks?, gambar?: string[] (data URL) }
-//   -> { terbaca: [{ nama, kode, sks, nilai }], usulan: [{ mk_id, asal, alasan }] }
+//     Asesor: padanan MK asal untuk MK transfer yang sudah diajukan.
+//   POST { tugas: 'usulan_pemohon', pengajuan_id, teks?, gambar? }
+//     Pemohon: MK kurikulum prodi tujuan yang serupa dengan isi transkripnya,
+//     disimpan di pengajuan_rpl.usulan_aisys (diperiksa cek_aisys_pemohon).
+//   -> { terbaca: [{ nama, kode, sks, nilai }], usulan: [{ mk_id, asal, tingkat, alasan }] }
 //
 // Kunci API hanya ada di variabel lingkungan Supabase (AISYS_API_KEY), tidak
 // pernah dikirim ke peramban. Pemanggil diperiksa dengan fungsi cek_aisys.
@@ -38,7 +41,8 @@ Deno.serve(async (req) => {
 
   let m: { tugas?: string; pengajuan_id?: string; teks?: string; gambar?: string[] }
   try { m = await req.json() } catch { return json({ galat: 'Permintaan tidak valid' }, 400) }
-  if (m.tugas !== 'transkrip') return json({ galat: 'Tugas AISYS tidak dikenal' }, 400)
+  const pemohon = m.tugas === 'usulan_pemohon'
+  if (m.tugas !== 'transkrip' && !pemohon) return json({ galat: 'Tugas AISYS tidak dikenal' }, 400)
   if (!m.pengajuan_id || !/^[0-9a-f-]{36}$/i.test(m.pengajuan_id)) return json({ galat: 'Pengajuan tidak valid' }, 400)
   const teks = typeof m.teks === 'string' ? m.teks.slice(0, MAKS_TEKS) : ''
   const gambar = (Array.isArray(m.gambar) ? m.gambar : [])
@@ -54,7 +58,7 @@ Deno.serve(async (req) => {
   const { data: userData } = await pengguna.auth.getUser()
   const uid = userData?.user?.id
   if (!uid) return json({ galat: 'Sesi tidak berlaku. Silakan masuk ulang' }, 401)
-  const { data: alasan, error: eCek } = await pengguna.rpc('cek_aisys', { p_pengajuan: m.pengajuan_id })
+  const { data: alasan, error: eCek } = await pengguna.rpc(pemohon ? 'cek_aisys_pemohon' : 'cek_aisys', { p_pengajuan: m.pengajuan_id })
   if (eCek) return json({ galat: 'Hak akses tidak dapat diperiksa' }, 500)
   if (alasan) return json({ galat: alasan }, 403)
 
@@ -64,31 +68,47 @@ Deno.serve(async (req) => {
   const model = Deno.env.get('AISYS_MODEL') || 'gpt-5-mini'
 
   const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data: diajukan } = await db.from('mk_diajukan').select('mk_id').eq('pengajuan_id', m.pengajuan_id).eq('mekanisme', 'transfer')
-  const ids = (diajukan ?? []).map((x) => x.mk_id)
-  if (!ids.length) return json({ galat: 'Tidak ada mata kuliah transfer yang diajukan' }, 400)
-  const { data: tujuan } = await db.from('mata_kuliah_kurikulum').select('id, kode_mk, nama_mk, sks, semester').in('id', ids)
-  const daftarTujuan = (tujuan ?? []).map((t) => ({ id: t.id, kode: t.kode_mk, nama: t.nama_mk, sks: t.sks }))
+  let tujuan: { id: string; kode_mk: string; nama_mk: string; sks: number }[] = []
+  let transkripPath: string | null = null
+  if (pemohon) {
+    // Semua MK kurikulum prodi tujuan yang dibuka untuk RPL.
+    const { data: p } = await db.from('pengajuan_rpl').select('prodi_pilihan_id, file_transkrip_url').eq('id', m.pengajuan_id).single()
+    transkripPath = p?.file_transkrip_url ?? null
+    if (!p?.prodi_pilihan_id) return json({ galat: 'Pilih program studi tujuan terlebih dahulu' }, 400)
+    const { data } = await db.from('mata_kuliah_kurikulum').select('id, kode_mk, nama_mk, sks, is_tugas_akhir, rangkaian_ta, dapat_rpl')
+      .eq('prodi_id', p.prodi_pilihan_id)
+    tujuan = (data ?? []).filter((t) => !t.is_tugas_akhir && !t.rangkaian_ta && t.dapat_rpl !== false)
+  } else {
+    const { data: diajukan } = await db.from('mk_diajukan').select('mk_id').eq('pengajuan_id', m.pengajuan_id).eq('mekanisme', 'transfer')
+    const idDiajukan = (diajukan ?? []).map((x) => x.mk_id)
+    if (!idDiajukan.length) return json({ galat: 'Tidak ada mata kuliah transfer yang diajukan' }, 400)
+    const { data } = await db.from('mata_kuliah_kurikulum').select('id, kode_mk, nama_mk, sks').in('id', idDiajukan)
+    tujuan = data ?? []
+  }
+  const ids = tujuan.map((t) => t.id)
+  if (!ids.length) return json({ galat: 'Kurikulum program studi tujuan belum tersedia' }, 400)
+  const daftarTujuan = tujuan.map((t) => ({ id: t.id, kode: t.kode_mk, nama: t.nama_mk, sks: t.sks }))
 
-  const perintah = `Anda membantu asesor RPL STIKOM Yos Sudarso membaca transkrip nilai pemohon transfer kredit.
+  const perintah = `Anda membantu ${pemohon ? 'pemohon' : 'asesor'} RPL STIKOM Yos Sudarso membaca transkrip nilai untuk transfer kredit.
 
 Langkah:
 1. Baca SEMUA mata kuliah pada transkrip (nama, kode bila ada, SKS, nilai huruf). Jangan menebak baris yang tidak terbaca. Nilai dikonversi ke skala A, AB, B, BC, C, CD, D, E (A- atau B+ ditulis apa adanya tanpa tanda bila skala berbeda, atau null bila tidak dapat dipastikan).
 2. Untuk setiap mata kuliah tujuan di bawah, pilih SATU mata kuliah asal yang capaian/isinya paling setara berdasarkan nama dan SKS. Bila tidak ada yang setara, isi asal dengan null. Satu mata kuliah asal boleh dipakai untuk lebih dari satu tujuan hanya bila memang setara.
+3. Beri tingkat: "cocok" bila nama/isinya jelas sama dan SKS sama atau selisih 1; "mirip" bila hanya serupa atau SKS berbeda jauh.
 
 Mata kuliah tujuan (id, kode, nama, sks):
 ${JSON.stringify(daftarTujuan)}
 
 Jawab HANYA dengan JSON:
 {"terbaca":[{"nama":"...","kode":"..."|null,"sks":3|null,"nilai":"B"|null}],
- "usulan":[{"mk_id":"<id tujuan>","asal":<indeks pada terbaca>|null,"alasan":"singkat, maks 15 kata"}]}`
+ "usulan":[{"mk_id":"<id tujuan>","asal":<indeks pada terbaca>|null,"tingkat":"cocok"|"mirip","alasan":"singkat, maks 15 kata"}]}`
 
   const isi: unknown[] = [{ type: 'text', text: perintah }]
   if (teks.trim()) isi.push({ type: 'text', text: `Teks transkrip (hasil ekstraksi PDF):\n${teks}` })
   for (const g of gambar) isi.push({ type: 'image_url', image_url: { url: g } })
 
   const catat = (berhasil: boolean, pakai?: { prompt_tokens?: number; completion_tokens?: number }) =>
-    db.from('penggunaan_aisys').insert({ pengguna_id: uid, pengajuan_id: m.pengajuan_id, tugas: 'transkrip', berhasil, model,
+    db.from('penggunaan_aisys').insert({ pengguna_id: uid, pengajuan_id: m.pengajuan_id, tugas: pemohon ? 'usulan_pemohon' : 'transkrip', berhasil, model,
       token_masuk: pakai?.prompt_tokens ?? null, token_keluar: pakai?.completion_tokens ?? null })
 
   let hasil: { terbaca?: unknown[]; usulan?: unknown[] }
@@ -136,8 +156,19 @@ Jawab HANYA dengan JSON:
   const sah = new Set(ids)
   const usulan = (Array.isArray(hasil?.usulan) ? hasil.usulan : []).map((u: any) => {
     const i = Number.isInteger(u?.asal) ? u.asal : null
-    return { mk_id: String(u?.mk_id ?? ''), asal: i !== null && i >= 0 && i < semua.length && semua[i].nama ? semua[i] : null, alasan: String(u?.alasan ?? '').slice(0, 160) }
+    return {
+      mk_id: String(u?.mk_id ?? ''), asal: i !== null && i >= 0 && i < semua.length && semua[i].nama ? semua[i] : null,
+      tingkat: u?.tingkat === 'cocok' ? 'cocok' : 'mirip', alasan: String(u?.alasan ?? '').slice(0, 160),
+    }
   }).filter((u) => sah.has(u.mk_id))
+
+  if (pemohon) {
+    // Simpan agar tidak perlu membaca ulang; berlaku untuk berkas transkrip ini saja.
+    const simpan = { transkrip: transkripPath, waktu: new Date().toISOString(), jumlah_terbaca: terbaca.length,
+      usulan: usulan.filter((u) => u.asal) }
+    await db.from('pengajuan_rpl').update({ usulan_aisys: simpan }).eq('id', m.pengajuan_id)
+    return json({ ...simpan, terbaca, model })
+  }
 
   return json({ terbaca, usulan, model })
 })

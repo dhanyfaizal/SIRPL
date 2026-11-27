@@ -77,15 +77,15 @@ async function bacaGambar(blob) {
   } finally { URL.revokeObjectURL(url) }
 }
 
-export async function bacaTranskripAisys(pengajuanId, path, kabar) {
-  if (!path) throw new Error('Pemohon belum mengunggah transkrip')
+async function panggilAisys(tugas, pengajuanId, path, kabar) {
+  if (!path) throw new Error('Transkrip belum diunggah')
   kabar?.('Mengunduh transkrip')
   const { data: blob, error } = await supabase.storage.from('rpl-documents').download(path)
   if (error || !blob) throw new Error('Transkrip tidak dapat diunduh')
   const pdf = blob.type === 'application/pdf' || /\.pdf$/i.test(path)
   const bahan = pdf ? await bacaPdf(await blob.arrayBuffer(), kabar) : await bacaGambar(blob)
   kabar?.('AISYS membaca transkrip. Transkrip panjang bisa memakan waktu hingga 2 menit; jangan tutup halaman ini')
-  const { data, error: e } = await supabase.functions.invoke('aisys', { body: { tugas: 'transkrip', pengajuan_id: pengajuanId, ...bahan } })
+  const { data, error: e } = await supabase.functions.invoke('aisys', { body: { tugas, pengajuan_id: pengajuanId, ...bahan } })
   if (e) {
     const status = e.context?.status
     let pesan = status === 404
@@ -96,4 +96,16 @@ export async function bacaTranskripAisys(pengajuanId, path, kabar) {
   }
   if (data?.galat) throw new Error(data.galat)
   return data
+}
+
+// Asesor: pasangan MK asal untuk MK transfer yang diajukan.
+export function bacaTranskripAisys(pengajuanId, path, kabar) {
+  if (!path) throw new Error('Pemohon belum mengunggah transkrip')
+  return panggilAisys('transkrip', pengajuanId, path, kabar)
+}
+
+// Pemohon: usulan MK kurikulum yang serupa dengan isi transkrip (sebelum memilih).
+// Hasil juga disimpan di pengajuan_rpl.usulan_aisys oleh Edge Function.
+export function usulanTranskripPemohon(pengajuanId, path, kabar) {
+  return panggilAisys('usulan_pemohon', pengajuanId, path, kabar)
 }
