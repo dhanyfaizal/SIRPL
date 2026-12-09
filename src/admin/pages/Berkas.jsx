@@ -20,6 +20,11 @@ const LABEL_KOLOM = {
   file_f07_ttd_url: 'F07 Riwayat hidup bertanda tangan',
   file_sk_url: 'SK',
 }
+const gabung = (...v) => v.filter((x) => x !== undefined && x !== null && String(x).trim()).join(', ')
+const LARIK = {
+  sertifikat_kompetensi: { kelompok: 'Sertifikat', label: (x, i) => `Sertifikat ${i + 1} - ${gabung(x.nama || 'tanpa nama', x.penerbit, x.tahun)}` },
+  pengalaman_kerja: { kelompok: 'Pengalaman kerja', label: (x, i) => `Pengalaman kerja ${i + 1} - ${gabung(x.posisi, x.perusahaan, x.durasi) || 'tanpa keterangan'}` },
+}
 const KOMPONEN = { pendaftaran: 'biaya pendaftaran', asesmen: 'biaya asesmen', lainnya: 'biaya lainnya' }
 
 const labelKolom = (k) => LABEL_KOLOM[k] || k.replace(/^file_/, '').replace(/_url$/, '').replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
@@ -38,6 +43,17 @@ async function ambilDaftar(id) {
   Object.entries(a.data || {})
     .filter(([k, v]) => /^file_.*_url$/.test(k) && typeof v === 'string' && v.trim())
     .forEach(([k, v]) => daftar.push({ kelompok: 'Berkas persyaratan', label: labelKolom(k), path: v.trim() }))
+  // Alur lama menyimpan sertifikat dan pengalaman kerja sebagai larik JSON di pengajuan_rpl,
+  // masing-masing dengan file_url. Larik lain yang berisi berkas ikut sebagai "Berkas lain".
+  Object.entries(a.data || {})
+    .filter(([, v]) => Array.isArray(v) && v.some((x) => x && typeof x === 'object'))
+    .forEach(([k, v]) => v.forEach((x, i) => {
+      if (!x || typeof x !== 'object') return
+      Object.entries(x).filter(([kk, vv]) => /(^|_)url$/.test(kk) && typeof vv === 'string' && vv.trim()).forEach(([, vv]) => {
+        const g = LARIK[k] || { kelompok: 'Berkas lain', label: () => `${labelKolom(k)} ${i + 1}` }
+        daftar.push({ kelompok: g.kelompok, label: g.label(x, i), path: vv.trim() })
+      })
+    }))
   ;(b.data || []).forEach((x) => daftar.push({ kelompok: 'Bukti portofolio', label: `Bukti ${x.nomor} - ${x.nama_dokumen}`, path: x.file_url }))
   ;(c.data || []).forEach((x, i) => daftar.push({ kelompok: 'Bukti pembayaran', label: `Bukti bayar ${KOMPONEN[x.komponen] || x.komponen}${i ? ` (${i + 1})` : ''}`, path: x.bukti_bayar_url }))
   // Satu berkas yang dirujuk dua kali cukup diunduh sekali.
@@ -191,7 +207,7 @@ export default function Berkas() {
                           {!c || c.memuat ? <p className="pm-kecil">Memuat daftar berkas…</p>
                             : c.galat ? <p className="pm-kecil pm-merah">{c.galat}</p>
                             : !c.daftar.length ? <p className="pm-kecil">Pemohon ini belum mengunggah berkas.</p>
-                            : ['Berkas persyaratan', 'Bukti portofolio', 'Bukti pembayaran'].filter((k) => per(k, c.daftar).length).map((k) => (
+                            : ['Berkas persyaratan', 'Sertifikat', 'Pengalaman kerja', 'Bukti portofolio', 'Berkas lain', 'Bukti pembayaran'].filter((k) => per(k, c.daftar).length).map((k) => (
                               <div key={k} className="ad-berkas-kelompok">
                                 <div className="pm-kecil pm-tebal">{k}</div>
                                 <ul className="ad-berkas-daftar">
