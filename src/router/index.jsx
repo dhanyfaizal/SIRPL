@@ -44,6 +44,7 @@ import AdminLayout from '../admin/AdminLayout'
 import { AdminDataProvider } from '../admin/AdminData'
 import AdminBeranda from '../admin/pages/Beranda'
 import AdminPengajuan from '../admin/pages/Pengajuan'
+import AdminBerkas from '../admin/pages/Berkas'
 import AdminPelaporan from '../admin/pages/Pelaporan'
 import AdminPengguna from '../admin/pages/Pengguna'
 import AdminPeriode from '../admin/pages/Periode'
@@ -219,6 +220,7 @@ export default function AppRouter() {
         <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminLayout /></ProtectedRoute>}>
           <Route index element={<AdminBeranda />} />
           <Route path="pengajuan" element={<AdminPengajuan />} />
+          <Route path="berkas" element={<AdminBerkas />} />
           <Route path="pelaporan" element={<AdminPelaporan />} />
           <Route path="pengguna" element={<AdminPengguna />} />
           <Route path="periode" element={<AdminPeriode />} />

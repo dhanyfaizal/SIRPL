@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import {
-  BookOpen, CalendarRange, ChevronDown, FileCog, FolderOpen, FolderTree, GraduationCap, History, House, LayoutDashboard, ListChecks,
+  BookOpen, CalendarRange, ChevronDown, FileArchive, FileCog, FolderOpen, FolderTree, GraduationCap, History, House, LayoutDashboard, ListChecks,
   LogOut, MessageCircle, MessageSquare, Moon, PenLine, RefreshCw, Send, Sun, UserRound, Users,
 } from 'lucide-react'
 import { AppShell } from '../shell/AppShell'
@@ -24,6 +24,7 @@ function useNav() {
       { id: 'beranda', label: 'Beranda', icon: House, to: '/admin' },
       { section: 'Layanan RPL' },
       { id: 'pengajuan', label: 'Semua pengajuan', icon: FolderOpen, to: '/admin/pengajuan' },
+      { id: 'berkas', label: 'Unduh berkas', icon: FileArchive, to: '/admin/berkas' },
       { id: 'pelaporan', label: 'Pelaporan', icon: Send, to: '/admin/pelaporan', badge: belumLapor },
       { id: 'repo', label: 'Repositori pelaporan', icon: FolderTree, to: '/repositori' },
       { id: 'laporan', label: 'Laporan dan analitik', icon: History, to: '/pimpinan/laporan' },
