@@ -5,6 +5,7 @@ import {
   LogOut, MessageCircle, MessageSquare, Moon, PenLine, RefreshCw, Send, Sun, UserRound, Users,
 } from 'lucide-react'
 import { AppShell } from '../shell/AppShell'
+import { angka, useTugas } from '../alur/tugas'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { AdminDataProvider, useAdmin } from './AdminData'
@@ -16,6 +17,7 @@ const BRAND = { name: 'SIRPL', sub: 'Konsol Admin', logo: '/logo-sys.png' }
 
 function useNav() {
   const { data } = useAdmin()
+  const t = useTugas()
   return useMemo(() => {
     const belumVerif = (data?.pengguna || []).filter((u) => !u.is_verified && u.role !== 'calon_rpl').length || null
     const belumLapor = (data?.pengajuan || []).filter((p) => p.alur_versi !== 1 && ['sk_terbit', 'selesai'].includes(p.status) && p.status_pelaporan !== 'diinput_pddikti').length || null
@@ -44,12 +46,12 @@ function useNav() {
       { id: 'tim', label: 'Modul Tim Pengelola', icon: LayoutDashboard, to: '/tim' },
       { id: 'pimpinan', label: 'Komite, SK, dan NIM', icon: LayoutDashboard, to: '/pimpinan' },
       { id: 'keuangan', label: 'PMB dan keuangan', icon: LayoutDashboard, to: '/keuangan' },
-      { id: 'ttd', label: 'Tanda tangan', icon: PenLine, to: '/admin/tanda-tangan' },
+      { id: 'ttd', label: 'Tanda tangan', icon: PenLine, to: '/admin/tanda-tangan', badge: angka(t.ttd) },
       { id: 'umpan', label: 'Umpan balik layanan', icon: MessageSquare, to: '/feedback' },
       { section: 'Akun' },
       { id: 'profil', label: 'Profil', icon: UserRound, to: '/admin/profil' },
     ]
-  }, [data])
+  }, [data, t])
 }
 
 function MenuAkun() {
@@ -118,6 +120,7 @@ function Shell() {
   return (
     <AppShell
       storageKey="sirpl-admin"
+      pengajuanKe={(id) => `/tim/antrean/semua/${id}`}
       nav={nav}
       brand={BRAND}
       sidebarTop={

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, useNavigate } from 'react-router-dom'
 import {
   ChartColumn, ChevronDown, FileBadge, FolderTree, Gavel, PenLine, House, IdCard, LayoutDashboard, LogOut, Moon, RefreshCw, Sun, UserRound,
 } from 'lucide-react'
@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { PimpinanDataProvider, usePimpinan } from './PimpinanData'
 import { bolehLihat } from './aturan'
-import { jumlahTtdMenunggu } from '../dokumen/api'
+import { angka, useTugas } from '../alur/tugas'
 import '../pemohon/pemohon.css'
 import '../tim/tim.css'
 import './pimpinan.css'
@@ -18,34 +18,24 @@ const LABEL_PERAN = { admin: 'Admin', komite: 'Komite RPL', eksekutif: 'Pimpinan
 
 function useNav() {
   const { data, role } = usePimpinan()
-  const { user } = useAuth()
-  const { pathname } = useLocation()
-  // Badge dokumen yang menunggu tanda tangan saya; dihitung ulang saat pindah halaman.
-  const [ttd, setTtd] = useState(null)
-  useEffect(() => {
-    if (!user?.id) return undefined
-    let batal = false
-    jumlahTtdMenunggu(user.id).then((n) => { if (!batal) setTtd(n || null) }).catch(() => {})
-    return () => { batal = true }
-  }, [user?.id, pathname])
+  const t = useTugas()
   return useMemo(() => {
-    const hit = (st) => (data?.pengajuan || []).filter((p) => st.includes(p.status)).length || null
     const nav = [
       { section: 'Beranda' },
       { id: 'beranda', label: 'Beranda', icon: House, to: '/pimpinan' },
       { section: 'Penetapan' },
     ]
-    if (bolehLihat(role, 'komite')) nav.push({ id: 'komite', label: 'Persetujuan Komite', icon: Gavel, to: '/pimpinan/komite', badge: hit(['menunggu_komite']) })
-    if (bolehLihat(role, 'sk')) nav.push({ id: 'sk', label: 'SK Rekognisi', icon: FileBadge, to: '/pimpinan/sk', badge: hit(['menunggu_sk']) })
-    if (bolehLihat(role, 'nim')) nav.push({ id: 'nim', label: 'Penetapan NIM', icon: IdCard, to: '/pimpinan/nim', badge: hit(['sk_terbit']) })
+    if (bolehLihat(role, 'komite')) nav.push({ id: 'komite', label: 'Persetujuan Komite', icon: Gavel, to: '/pimpinan/komite', badge: angka(t.komite) })
+    if (bolehLihat(role, 'sk')) nav.push({ id: 'sk', label: 'SK Rekognisi', icon: FileBadge, to: '/pimpinan/sk', badge: angka(t.menunggu_sk) })
+    if (bolehLihat(role, 'nim')) nav.push({ id: 'nim', label: 'Penetapan NIM', icon: IdCard, to: '/pimpinan/nim', badge: angka(t.nim) })
     nav.push({ section: 'Laporan' }, { id: 'laporan', label: 'Laporan dan analitik', icon: ChartColumn, to: '/pimpinan/laporan' })
-    nav.push({ section: 'Dokumen' }, { id: 'ttd', label: 'Tanda tangan dokumen', icon: PenLine, to: '/pimpinan/tanda-tangan', badge: ttd })
+    nav.push({ section: 'Dokumen' }, { id: 'ttd', label: 'Tanda tangan dokumen', icon: PenLine, to: '/pimpinan/tanda-tangan', badge: angka(t.ttd) })
     nav.push({ id: 'repo', label: 'Repositori pelaporan', icon: FolderTree, to: '/repositori' })
     nav.push({ section: 'Akun' }, { id: 'profil', label: 'Profil', icon: UserRound, to: '/pimpinan/profil' })
     const modul = { ketua_tim: ['Modul Tim Pengelola', '/tim'], sekretaris: ['Modul Tim Pengelola', '/tim'], baak: ['Modul BAAK', '/tim'], admin: ['Konsol Admin', '/admin'] }[role]
     if (modul) nav.push({ id: 'dasbor', label: modul[0], icon: LayoutDashboard, to: modul[1] })
     return nav
-  }, [data, role, ttd])
+  }, [data, role, t])
 }
 
 function MenuAkun() {

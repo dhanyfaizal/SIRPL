@@ -9,6 +9,7 @@ import { useTheme } from '../contexts/ThemeContext'
 import { TimDataProvider, useTim } from './TimData'
 import { KELOMPOK } from './aturan'
 import { jumlahWaMenunggu } from '../notifikasi/jenis'
+import { angka, useTugas } from '../alur/tugas'
 import '../pemohon/pemohon.css'
 import './tim.css'
 
@@ -18,6 +19,7 @@ const LABEL_PERAN = { admin: 'Admin', ketua_tim: 'Ketua Tim Pengelola', sekretar
 function useNav() {
   const { data, role } = useTim()
   const { pathname } = useLocation()
+  const t = useTugas()
   // Badge pesan WhatsApp yang menunggu dikirim manual; dihitung ulang saat pindah halaman.
   const [wa, setWa] = useState(null)
   useEffect(() => {
@@ -26,25 +28,24 @@ function useNav() {
     return () => { batal = true }
   }, [pathname])
   return useMemo(() => {
-    const hit = (status) => (data?.pengajuan || []).filter((p) => status.includes(p.status)).length || null
-    const besok7 = Date.now() + 7 * 86400000
-    const jadwalDekat = (data?.jadwal || []).filter((j) => j.status === 'dijadwalkan' && new Date(j.waktu).getTime() < besok7).length || null
-    const bayar = (data?.pembayaran || []).filter((b) => b.status === 'menunggu').length || null
+    // Angka hanya menghitung pekerjaan yang menunggu tindakan peran ini (fungsi hitung_tugas).
+    const badgeKelompok = { verifikasi: angka(t.verifikasi), siap: angka(t.tanpa_asesor), hasil: angka(t.kembali_komite, t.dokumen_hasil) }
+    const badgePleno = role === 'sekretaris' ? angka(t.siap_pleno) : role === 'ketua_tim' ? angka(t.pleno_draf) : angka(t.siap_pleno, t.pleno_draf)
     const nav = [
       { section: 'Beranda' },
       { id: 'beranda', label: 'Beranda', icon: House, to: '/tim' },
       { section: 'Layanan' },
       { id: 'pengajuan', label: 'Pengajuan', icon: FolderOpen, children: [
         { section: 'Kelompok status' },
-        ...KELOMPOK.map((k) => ({ to: `/tim/antrean/${k.id}`, label: k.label, icon: ListChecks, badge: k.id === 'verifikasi' || k.id === 'siap' ? hit(k.status) : null })),
+        ...KELOMPOK.map((k) => ({ to: `/tim/antrean/${k.id}`, label: k.label, icon: ListChecks, badge: badgeKelompok[k.id] || null })),
         { to: '/tim/antrean/semua', label: 'Semua pengajuan', icon: FolderOpen },
       ] },
-      { id: 'jadwal', label: 'Jadwal asesmen', icon: CalendarDays, to: '/tim/jadwal', badge: jadwalDekat },
-      { id: 'pleno', label: 'Pleno', icon: Gavel, to: '/tim/pleno', badge: hit(['pleno_awal', 'pleno']) },
-      { id: 'pembayaran', label: 'Pembayaran', icon: CreditCard, to: '/tim/pembayaran', badge: bayar },
-      { id: 'akhir', label: 'Komite, SK, dan NIM', icon: FileBadge, to: '/pimpinan' },
+      { id: 'jadwal', label: 'Jadwal asesmen', icon: CalendarDays, to: '/tim/jadwal', badge: angka(t.jadwal_belum) },
+      { id: 'pleno', label: 'Pleno', icon: Gavel, to: '/tim/pleno', badge: badgePleno },
+      { id: 'pembayaran', label: 'Pembayaran', icon: CreditCard, to: '/tim/pembayaran', badge: angka(t.bayar) },
+      { id: 'akhir', label: 'Komite, SK, dan NIM', icon: FileBadge, to: '/pimpinan', badge: angka(t.menunggu_sk) },
       { section: 'Dokumen' },
-      { id: 'ttd', label: 'Tanda tangan', icon: PenLine, to: '/tim/tanda-tangan' },
+      { id: 'ttd', label: 'Tanda tangan', icon: PenLine, to: '/tim/tanda-tangan', badge: angka(t.ttd) },
       { id: 'wa', label: 'WA keluar', icon: MessageCircle, to: '/tim/wa', badge: wa },
       { id: 'repo', label: 'Repositori pelaporan', icon: FolderTree, to: '/repositori' },
       { id: 'atur-dok', label: 'Pengaturan dokumen', icon: FileCog, to: '/pengaturan-dokumen' },
@@ -57,13 +58,13 @@ function useNav() {
       const i = nav.findIndex((n) => n.id === 'pembayaran')
       const hasil = nav.filter((n) => !sembunyi.has(n.id))
       hasil.splice(hasil.findIndex((n) => n.id === 'pembayaran') + 1, 0,
-        { id: 'nim', label: 'Penetapan NIM', icon: FileBadge, to: '/pimpinan/nim', badge: hit(['sk_terbit']) },
-        { id: 'pelaporan', label: 'Pelaporan', icon: Send, to: '/tim/pelaporan' })
+        { id: 'nim', label: 'Penetapan NIM', icon: FileBadge, to: '/pimpinan/nim', badge: angka(t.nim) },
+        { id: 'pelaporan', label: 'Pelaporan', icon: Send, to: '/tim/pelaporan', badge: angka(t.pelaporan) })
       return i >= 0 ? hasil : nav
     }
     if (role === 'admin') nav.push({ id: 'admin', label: 'Konsol Admin', icon: LayoutDashboard, to: '/admin' })
     return nav
-  }, [data, role, wa])
+  }, [data, role, wa, t])
 }
 
 function MenuAkun() {
@@ -132,6 +133,7 @@ function Shell() {
   return (
     <AppShell
       storageKey="sirpl-tim"
+      pengajuanKe={(id) => `/tim/antrean/semua/${id}`}
       nav={nav}
       brand={BRAND}
       sidebarTop={

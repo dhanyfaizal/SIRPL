@@ -13,6 +13,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { findActive, firstLeaf } from './navUtils';
 import './shell.css';
+import { AksesCepat } from './AksesCepat';
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
@@ -56,8 +57,21 @@ function LeafLink({ item, onNavigate, iconSize = 16 }) {
   );
 }
 
+// Badge modul = badge miliknya, atau jumlah badge angka sub-menunya.
+function badgeModul(item) {
+  if (item.badge) return item.badge;
+  let n = 0, lebih = false;
+  for (const c of item.children || []) {
+    if (c.badge === '99+') lebih = true;
+    else if (Number(c.badge) > 0) n += Number(c.badge);
+  }
+  if (lebih || n > 99) return '99+';
+  return n > 0 ? n : null;
+}
+
 function ModuleButton({ item, active, onOpen }) {
   const Icon = item.icon;
+  const badge = badgeModul(item);
   return (
     <button
       type="button"
@@ -67,7 +81,7 @@ function ModuleButton({ item, active, onOpen }) {
     >
       {Icon ? <Icon size={16} className="shell-item-icon" aria-hidden="true" /> : null}
       <span className="shell-item-label">{item.label}</span>
-      {item.badge ? <span className="shell-item-badge">{item.badge}</span> : null}
+      {badge ? <span className="shell-item-badge">{badge}</span> : null}
       <ChevronRight size={14} className="shell-item-chev" aria-hidden="true" />
     </button>
   );
@@ -160,7 +174,7 @@ function ShellSidebar({ nav, brand, top, footer, rail, navigateOnOpen, onExpand,
 }
 
 // ── Shell ────────────────────────────────────────────────────
-export function AppShell({ nav, brand, sidebarTop, sidebarFooter, headerRight, storageKey = 'shell', children }) {
+export function AppShell({ nav, brand, sidebarTop, sidebarFooter, headerRight, storageKey = 'shell', pengajuanKe, children }) {
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const location = useLocation();
   const prefKey = `${storageKey}:rail`;
@@ -236,7 +250,7 @@ export function AppShell({ nav, brand, sidebarTop, sidebarFooter, headerRight, s
           ) : (
             <div className="shell-header-title">{brand.name}</div>
           )}
-          <div className="shell-header-slot">{headerRight}</div>
+          <div className="shell-header-slot"><AksesCepat nav={nav} kunci={storageKey} pengajuanKe={pengajuanKe} />{headerRight}</div>
         </header>
         <main className="shell-content" id="main-content">
           {children}

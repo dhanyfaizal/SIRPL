@@ -390,3 +390,45 @@ html, body, #root { height: 100%; }
   /* Target sentuh minimal 40px */
   .shell-content .btn { min-height: 38px; }
 }
+
+/* Akses cepat (Ctrl/Cmd+K) */
+.ak-pemicu { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 10px; margin-right: 4px; border: 1px solid var(--gray-200); border-radius: 8px; background: var(--gray-50); color: var(--gray-500); font: inherit; font-size: 13px; cursor: pointer; }
+.ak-pemicu:hover { border-color: var(--gray-300); color: var(--gray-700); }
+.ak-pemicu:focus-visible { outline: 2px solid var(--indigo-500); outline-offset: 1px; }
+.ak-pemicu-teks { min-width: 150px; text-align: left; }
+.ak-pemicu-kbd, .ak-kaki kbd { font: inherit; font-size: 11px; padding: 1px 6px; border: 1px solid var(--gray-200); border-bottom-width: 2px; border-radius: 5px; background: var(--surface, #fff); color: var(--gray-500); }
+@media (max-width: 900px) { .ak-pemicu-teks, .ak-pemicu .ak-pemicu-kbd { display: none; } .ak-pemicu { width: 36px; justify-content: center; padding: 0; background: none; border-color: transparent; } }
+
+.ak-latar { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, .45); display: flex; justify-content: center; align-items: flex-start; padding: 10vh 16px 16px; }
+.ak-kotak { width: 100%; max-width: 620px; max-height: 76vh; display: flex; flex-direction: column; background: var(--surface, #fff); border: 1px solid var(--gray-200); border-radius: 12px; box-shadow: 0 20px 50px rgba(15, 23, 42, .25); overflow: hidden; }
+.ak-cari { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--gray-200); color: var(--gray-500); }
+.ak-cari input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 15px; color: var(--gray-900); }
+.ak-daftar { overflow-y: auto; padding: 6px; }
+.ak-kelompok + .ak-kelompok { margin-top: 6px; }
+.ak-judul { display: flex; align-items: center; gap: 6px; padding: 8px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--gray-500); }
+.ak-kosong { padding: 6px 10px 10px; font-size: 12.5px; color: var(--gray-500); }
+.ak-item { display: flex; align-items: center; border-radius: 8px; }
+.ak-item.is-pilih { background: var(--indigo-50, #eef2ff); }
+.ak-item-utama { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; background: none; font: inherit; text-align: left; color: var(--gray-800); cursor: pointer; }
+.ak-ikon { flex-shrink: 0; color: var(--gray-500); }
+.ak-item.is-pilih .ak-ikon { color: var(--indigo-600, #4f46e5); }
+.ak-teks { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ak-label { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-konteks { font-size: 12px; color: var(--gray-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-pin { width: 32px; height: 32px; flex-shrink: 0; margin-right: 4px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: none; color: var(--gray-400); cursor: pointer; opacity: 0; }
+.ak-item:hover .ak-pin, .ak-item.is-pilih .ak-pin, .ak-pin.is-on, .ak-pin:focus-visible { opacity: 1; }
+.ak-pin:hover { background: var(--gray-100); color: var(--gray-800); }
+.ak-pin.is-on { color: var(--indigo-600, #4f46e5); }
+.ak-kaki { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--gray-200); font-size: 11.5px; color: var(--gray-500); }
+.ak-kaki kbd { margin-right: 3px; }
+@media (hover: none) { .ak-pin { opacity: 1; } }
+
+[data-theme="dark"] .ak-pemicu { background: rgba(148, 163, 184, .08); border-color: rgba(148, 163, 184, .2); color: var(--gray-400); }
+[data-theme="dark"] .ak-kotak { border-color: rgba(148, 163, 184, .2); }
+[data-theme="dark"] .ak-cari, [data-theme="dark"] .ak-kaki { border-color: rgba(148, 163, 184, .2); }
+[data-theme="dark"] .ak-cari input { color: var(--gray-100); }
+[data-theme="dark"] .ak-item-utama { color: var(--gray-100); }
+[data-theme="dark"] .ak-item.is-pilih { background: rgba(99, 102, 241, .16); }
+[data-theme="dark"] .ak-item.is-pilih .ak-ikon, [data-theme="dark"] .ak-pin.is-on { color: #a5b4fc; }
+[data-theme="dark"] .ak-pin:hover { background: rgba(148, 163, 184, .14); color: var(--gray-100); }
+[data-theme="dark"] .ak-pemicu-kbd, [data-theme="dark"] .ak-kaki kbd { border-color: rgba(148, 163, 184, .25); background: rgba(148, 163, 184, .08); color: var(--gray-400); }

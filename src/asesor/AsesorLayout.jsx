@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { AsesorDataProvider, useAsesor } from './AsesorData'
 import { KELOMPOK } from './aturan'
+import { angka, useTugas } from '../alur/tugas'
 import '../pemohon/pemohon.css'
 import '../tim/tim.css'
 import './asesor.css'
@@ -17,11 +18,10 @@ const LABEL_PERAN = { admin: 'Admin', ketua_tim: 'Ketua Tim Pengelola', asessor:
 
 function useNav() {
   const { data, role, userId } = useAsesor()
+  const t = useTugas()
   return useMemo(() => {
     const saya = new Set(data?.idTugas || [])
     const hit = (status) => (data?.pengajuan || []).filter((p) => saya.has(p.id) && status.includes(p.status)).length || null
-    const besok7 = Date.now() + 7 * 86400000
-    const jadwalDekat = (data?.jadwal || []).filter((j) => saya.has(j.pengajuan_id) && j.status === 'dijadwalkan' && new Date(j.waktu).getTime() < besok7).length || null
     const nav = [
       { section: 'Beranda' },
       { id: 'beranda', label: 'Beranda', icon: House, to: '/asesor' },
@@ -31,14 +31,14 @@ function useNav() {
         ...KELOMPOK.map((k) => ({ to: `/asesor/tugas/${k.id}`, label: k.label, icon: ListChecks, badge: k.id === 'dinilai' || k.id === 'lanjutan' ? hit(k.status) : null })),
         { to: '/asesor/tugas/semua', label: 'Semua', icon: FolderOpen },
       ] },
-      { id: 'jadwal', label: 'Jadwal saya', icon: CalendarDays, to: '/asesor/jadwal', badge: jadwalDekat },
+      { id: 'jadwal', label: 'Jadwal saya', icon: CalendarDays, to: '/asesor/jadwal' },
       ...(role?.startsWith('kaprodi_') || role === 'admin' ? [
         { section: 'Program studi' },
         { id: 'rekap', label: 'Rekap RPL prodi', icon: ChartColumn, to: '/asesor/rekap' },
         { id: 'mk-rpl', label: 'Mata kuliah RPL', icon: BookOpen, to: '/kurikulum-rpl' },
       ] : []),
       { section: 'Dokumen' },
-      { id: 'ttd', label: 'Tanda tangan dokumen', icon: PenLine, to: '/asesor/tanda-tangan' },
+      { id: 'ttd', label: 'Tanda tangan dokumen', icon: PenLine, to: '/asesor/tanda-tangan', badge: angka(t.ttd) },
       { id: 'repo', label: 'Repositori pelaporan', icon: FolderTree, to: '/repositori' },
       { section: 'Akun' },
       { id: 'biodata', label: 'Biodata asesor (F04/F05)', icon: IdCard, to: '/asesor/biodata' },
@@ -47,7 +47,7 @@ function useNav() {
     ]
     if (role === 'admin') nav.push({ id: 'admin', label: 'Konsol Admin', icon: LayoutDashboard, to: '/admin' })
     return nav
-  }, [data, role, userId])
+  }, [data, role, userId, t])
 }
 
 function MenuAkun() {
@@ -116,6 +116,7 @@ function Shell() {
   return (
     <AppShell
       storageKey="sirpl-asesor"
+      pengajuanKe={(id) => `/asesor/tugas/semua/${id}`}
       nav={nav}
       brand={BRAND}
       sidebarTop={

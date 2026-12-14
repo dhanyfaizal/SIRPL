@@ -8,6 +8,7 @@ import { AppShell } from '../shell/AppShell'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { PemohonDataProvider, usePemohon } from './PemohonData'
+import { angka, useTugas } from '../alur/tugas'
 import { BISA_DIUBAH } from './konstanta'
 import { hitungKelengkapan } from './kelengkapan'
 import './pemohon.css'
@@ -16,6 +17,7 @@ const BRAND = { name: 'SIRPL', sub: 'STIKOM Yos Sudarso', logo: '/logo-sys.png' 
 
 function useNav() {
   const { data, pengajuan } = usePemohon()
+  const t = useTugas()
   return useMemo(() => {
     const ikon = { data: ClipboardList, f07: Contact, bukti: Files, f03: FileCheck, kirim: BadgeCheck }
     const k = data ? hitungKelengkapan(data) : null
@@ -29,10 +31,10 @@ function useNav() {
     ]
     return [
       { section: 'Beranda' },
-      { id: 'beranda', label: 'Beranda', icon: House, to: '/pemohon' },
+      { id: 'beranda', label: 'Beranda', icon: House, to: '/pemohon', badge: angka(t.perbaiki) },
       { section: 'Pengajuan' },
       { id: 'pengajuan', label: 'Pengajuan RPL', icon: FolderOpen, children: [{ section: 'Langkah pengajuan' }, ...anak] },
-      { id: 'pembayaran', label: 'Pembayaran', icon: CreditCard, to: '/pemohon/pembayaran' },
+      { id: 'pembayaran', label: 'Pembayaran', icon: CreditCard, to: '/pemohon/pembayaran', badge: angka(t.bayar) },
       { id: 'jadwal', label: 'Jadwal asesmen', icon: CalendarDays, to: '/pemohon/jadwal',
         badge: (data?.jadwal || []).filter((j) => j.status === 'dijadwalkan').length || null },
       { id: 'hasil', label: 'Hasil rekognisi', icon: BadgeCheck, to: '/pemohon/hasil',
@@ -42,7 +44,7 @@ function useNav() {
       { section: 'Akun' },
       { id: 'profil', label: 'Profil', icon: UserRound, to: '/pemohon/profil' },
     ]
-  }, [data, pengajuan])
+  }, [data, pengajuan, t])
 }
 
 function MenuAkun() {
