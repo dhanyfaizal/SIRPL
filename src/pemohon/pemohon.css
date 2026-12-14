@@ -345,3 +345,20 @@
 [data-theme="dark"] .pm-tabel-belang tbody tr.pm-baris-anak.pm-baris-dipilih td { background: rgba(99, 102, 241, .14); }
 [data-theme="dark"] .pm-tanda-pilih { background: rgba(99, 102, 241, .15); color: #a5b4fc; border-color: rgba(99, 102, 241, .3); }
 [data-theme="dark"] .pm-mk-kartu.is-slot { background: rgba(245, 158, 11, .1); border-color: rgba(245, 158, 11, .3); }
+
+/* Semua tabel daftar: kepala berwarna indigo dengan teks putih, baris belang, sorot saat kursor di atas baris. */
+:root { --tabel-kepala: #4f46e5; --tabel-kepala-teks: #ffffff; --tabel-belang: #f8fafc; --tabel-sorot: #eef2ff; }
+[data-theme="dark"] { --tabel-kepala: #3730a3; --tabel-kepala-teks: #eef2ff; --tabel-belang: rgba(148, 163, 184, .06); --tabel-sorot: rgba(99, 102, 241, .14); }
+.pm-tabel thead th, [data-theme="dark"] .pm-tabel thead th { background: var(--tabel-kepala); color: var(--tabel-kepala-teks); border-bottom: 0; }
+.pm-tabel thead th:first-child { border-top-left-radius: 6px; }
+.pm-tabel thead th:last-child { border-top-right-radius: 6px; }
+.pm-tabel thead th .sr-only { color: inherit; }
+.pm-tabel tbody tr:nth-child(even):not(.pm-baris-slot):not(.pm-baris-anak):not(.pm-baris-dipilih) td { background: var(--tabel-belang); }
+.pm-tabel tbody tr:hover td, .tm-tabel tbody tr.tm-klik:hover td, [data-theme="dark"] .tm-tabel tbody tr.tm-klik:hover td { background: var(--tabel-sorot); }
+.pm-tabel-belang tbody tr:hover td { background: var(--tabel-sorot); }
+[data-theme="dark"] .pm-tabel-belang tbody tr:hover td { background: var(--tabel-sorot); }
+@media (max-width: 767px) {
+  /* Tabel yang berubah jadi kartu di ponsel: belang per kartu. */
+  .pm-tabel-responsif tbody tr:nth-child(even) { background: var(--tabel-belang); }
+  .pm-tabel-responsif tbody tr:nth-child(even) td { background: transparent; }
+}

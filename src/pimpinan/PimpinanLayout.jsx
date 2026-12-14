@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import {
-  ChartColumn, ChevronDown, FileBadge, FolderTree, Gavel, PenLine, House, IdCard, LayoutDashboard, LogOut, Moon, RefreshCw, Sun, UserRound,
+  ChartColumn, ChevronDown, FileBadge, FileStack, FolderTree, Gavel, PenLine, House, IdCard, LogOut, Moon, RefreshCw, Sun, UserRound,
 } from 'lucide-react'
 import { AppShell } from '../shell/AppShell'
+import { PemilihModul } from '../shell/PemilihModul'
+import { PERAN_TIM, useNavTim } from '../tim/navTim'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { PimpinanDataProvider, usePimpinan } from './PimpinanData'
@@ -14,28 +16,26 @@ import '../tim/tim.css'
 import './pimpinan.css'
 
 const BRAND = { name: 'SIRPL', sub: 'Komite dan Pimpinan', logo: '/logo-sys.png' }
-const LABEL_PERAN = { admin: 'Admin', komite: 'Komite RPL', eksekutif: 'Pimpinan', baak: 'BAAK', ketua_tim: 'Ketua Tim Pengelola', sekretaris: 'Sekretariat RPL' }
+const BRAND_TIM = { name: 'SIRPL', sub: 'Tim Pengelola RPL', logo: '/logo-sys.png' }
 
 function useNav() {
   const { data, role } = usePimpinan()
   const t = useTugas()
+  const navTim = useNavTim(role)
   return useMemo(() => {
-    const nav = [
-      { section: 'Beranda' },
-      { id: 'beranda', label: 'Beranda', icon: House, to: '/pimpinan' },
-      { section: 'Penetapan' },
-    ]
+    // Peran tim memakai menu Tim Pengelola agar sidebar tidak berganti saat membuka Komite, SK, atau NIM.
+    if (PERAN_TIM.includes(role) && role !== 'admin') return navTim
+    const nav = [{ id: 'beranda', label: 'Beranda', icon: House, to: '/pimpinan' }]
     if (bolehLihat(role, 'komite')) nav.push({ id: 'komite', label: 'Persetujuan Komite', icon: Gavel, to: '/pimpinan/komite', badge: angka(t.komite) })
     if (bolehLihat(role, 'sk')) nav.push({ id: 'sk', label: 'SK Rekognisi', icon: FileBadge, to: '/pimpinan/sk', badge: angka(t.menunggu_sk) })
     if (bolehLihat(role, 'nim')) nav.push({ id: 'nim', label: 'Penetapan NIM', icon: IdCard, to: '/pimpinan/nim', badge: angka(t.nim) })
-    nav.push({ section: 'Laporan' }, { id: 'laporan', label: 'Laporan dan analitik', icon: ChartColumn, to: '/pimpinan/laporan' })
-    nav.push({ section: 'Dokumen' }, { id: 'ttd', label: 'Tanda tangan dokumen', icon: PenLine, to: '/pimpinan/tanda-tangan', badge: angka(t.ttd) })
-    nav.push({ id: 'repo', label: 'Repositori pelaporan', icon: FolderTree, to: '/repositori' })
-    nav.push({ section: 'Akun' }, { id: 'profil', label: 'Profil', icon: UserRound, to: '/pimpinan/profil' })
-    const modul = { ketua_tim: ['Modul Tim Pengelola', '/tim'], sekretaris: ['Modul Tim Pengelola', '/tim'], baak: ['Modul BAAK', '/tim'], admin: ['Konsol Admin', '/admin'] }[role]
-    if (modul) nav.push({ id: 'dasbor', label: modul[0], icon: LayoutDashboard, to: modul[1] })
+    nav.push({ id: 'laporan', label: 'Laporan dan analitik', icon: ChartColumn, to: '/pimpinan/laporan' })
+    nav.push({ id: 'dokumen', label: 'Dokumen', icon: FileStack, children: [
+      { to: '/pimpinan/tanda-tangan', label: 'Tanda tangan dokumen', icon: PenLine, badge: angka(t.ttd) },
+      { to: '/repositori', label: 'Repositori pelaporan', icon: FolderTree },
+    ] })
     return nav
-  }, [data, role, t])
+  }, [data, role, t, navTim])
 }
 
 function MenuAkun() {
@@ -105,13 +105,8 @@ function Shell() {
     <AppShell
       storageKey="sirpl-pimpinan"
       nav={nav}
-      brand={BRAND}
-      sidebarTop={
-        <div className="pm-peran">
-          <span className="badge-pill badge-indigo">{LABEL_PERAN[role] || 'Pimpinan'}</span>
-          {aktif ? <span className="badge-pill badge-slate">Periode {aktif.nama}</span> : null}
-        </div>
-      }
+      brand={PERAN_TIM.includes(role) && role !== 'admin' ? BRAND_TIM : BRAND}
+      sidebarTop={<PemilihModul role={role} modul={PERAN_TIM.includes(role) && role !== 'admin' ? 'tim' : 'pimpinan'} periode={aktif?.nama || null} />}
       sidebarFooter={<div className="pm-kaki"><div className="pm-kaki-nama">{profile?.nama_lengkap || profile?.email}</div><div className="pm-kaki-sub">STIKOM Yos Sudarso</div></div>}
       headerRight={<AksiHeader />}
     >

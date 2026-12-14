@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import {
-  ChartColumn, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, FolderOpen, FolderTree, History, IdCard, PenLine, House, LayoutDashboard, ListChecks, LogOut, Moon, RefreshCw, Sun, UserRound,
+  ChartColumn, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, FileStack, FolderOpen, FolderTree, History, IdCard, PenLine, House, ListChecks, LogOut, Moon, RefreshCw, Sun, UserRound,
 } from 'lucide-react'
 import { AppShell } from '../shell/AppShell'
+import { PemilihModul } from '../shell/PemilihModul'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { AsesorDataProvider, useAsesor } from './AsesorData'
@@ -14,7 +15,6 @@ import '../tim/tim.css'
 import './asesor.css'
 
 const BRAND = { name: 'SIRPL', sub: 'Tim Penilai RPL', logo: '/logo-sys.png' }
-const LABEL_PERAN = { admin: 'Admin', ketua_tim: 'Ketua Tim Pengelola', asessor: 'Asesor', kaprodi_si: 'Ka. Prodi SI', kaprodi_ti: 'Ka. Prodi TI', kaprodi_dkv: 'Ka. Prodi DKV', kaprodi_ka: 'Ka. Prodi KA' }
 
 function useNav() {
   const { data, role, userId } = useAsesor()
@@ -23,9 +23,7 @@ function useNav() {
     const saya = new Set(data?.idTugas || [])
     const hit = (status) => (data?.pengajuan || []).filter((p) => saya.has(p.id) && status.includes(p.status)).length || null
     const nav = [
-      { section: 'Beranda' },
       { id: 'beranda', label: 'Beranda', icon: House, to: '/asesor' },
-      { section: 'Penilaian' },
       { id: 'tugas', label: 'Tugas penilaian', icon: ClipboardCheck, children: [
         { section: 'Kelompok status' },
         ...KELOMPOK.map((k) => ({ to: `/asesor/tugas/${k.id}`, label: k.label, icon: ListChecks, badge: k.id === 'dinilai' || k.id === 'lanjutan' ? hit(k.status) : null })),
@@ -33,19 +31,17 @@ function useNav() {
       ] },
       { id: 'jadwal', label: 'Jadwal saya', icon: CalendarDays, to: '/asesor/jadwal' },
       ...(role?.startsWith('kaprodi_') || role === 'admin' ? [
-        { section: 'Program studi' },
-        { id: 'rekap', label: 'Rekap RPL prodi', icon: ChartColumn, to: '/asesor/rekap' },
-        { id: 'mk-rpl', label: 'Mata kuliah RPL', icon: BookOpen, to: '/kurikulum-rpl' },
+        { id: 'prodi', label: 'Program studi', icon: ChartColumn, children: [
+          { to: '/asesor/rekap', label: 'Rekap RPL prodi', icon: ChartColumn },
+          { to: '/kurikulum-rpl', label: 'Mata kuliah RPL', icon: BookOpen },
+        ] },
       ] : []),
-      { section: 'Dokumen' },
-      { id: 'ttd', label: 'Tanda tangan dokumen', icon: PenLine, to: '/asesor/tanda-tangan', badge: angka(t.ttd) },
-      { id: 'repo', label: 'Repositori pelaporan', icon: FolderTree, to: '/repositori' },
-      { section: 'Akun' },
+      { id: 'dokumen', label: 'Dokumen', icon: FileStack, children: [
+        { to: '/asesor/tanda-tangan', label: 'Tanda tangan dokumen', icon: PenLine, badge: angka(t.ttd) },
+        { to: '/repositori', label: 'Repositori pelaporan', icon: FolderTree },
+      ] },
       { id: 'biodata', label: 'Biodata asesor (F04/F05)', icon: IdCard, to: '/asesor/biodata' },
-      { id: 'profil', label: 'Profil', icon: UserRound, to: '/asesor/profil' },
-      { id: 'lama', label: 'Dasbor alur lama', icon: History, to: '/dashboard?lama=1' },
     ]
-    if (role === 'admin') nav.push({ id: 'admin', label: 'Konsol Admin', icon: LayoutDashboard, to: '/admin' })
     return nav
   }, [data, role, userId, t])
 }
@@ -80,6 +76,9 @@ function MenuAkun() {
           </div>
           <button type="button" role="menuitem" onClick={() => { setBuka(false); navigate('/asesor/profil') }}>
             <UserRound size={14} aria-hidden="true" /> Profil
+          </button>
+          <button type="button" role="menuitem" onClick={() => { setBuka(false); navigate('/dashboard?lama=1') }}>
+            <History size={14} aria-hidden="true" /> Dasbor alur lama
           </button>
           <button type="button" role="menuitem" onClick={() => signOut()}>
             <LogOut size={14} aria-hidden="true" /> Keluar
@@ -119,12 +118,7 @@ function Shell() {
       pengajuanKe={(id) => `/asesor/tugas/semua/${id}`}
       nav={nav}
       brand={BRAND}
-      sidebarTop={
-        <div className="pm-peran">
-          <span className="badge-pill badge-indigo">{LABEL_PERAN[role] || 'Tim Penilai'}</span>
-          {aktif ? <span className="badge-pill badge-slate">Periode {aktif.nama}</span> : null}
-        </div>
-      }
+      sidebarTop={<PemilihModul role={role} modul="asesor" periode={aktif?.nama || null} />}
       sidebarFooter={<div className="pm-kaki"><div className="pm-kaki-nama">{profile?.nama_lengkap || profile?.email}</div><div className="pm-kaki-sub">STIKOM Yos Sudarso</div></div>}
       headerRight={<AksiHeader />}
     >

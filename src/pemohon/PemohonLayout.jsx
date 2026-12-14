@@ -5,6 +5,7 @@ import {
   FileText, Files, FolderOpen, House, Lock, LogOut, Moon, RefreshCw, Sun, UserRound,
 } from 'lucide-react'
 import { AppShell } from '../shell/AppShell'
+import { PemilihModul } from '../shell/PemilihModul'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { PemohonDataProvider, usePemohon } from './PemohonData'
@@ -30,9 +31,7 @@ function useNav() {
       { to: '/pemohon/pengajuan/data', label: '1 · Data dan persyaratan', icon: ClipboardList },
     ]
     return [
-      { section: 'Beranda' },
       { id: 'beranda', label: 'Beranda', icon: House, to: '/pemohon', badge: angka(t.perbaiki) },
-      { section: 'Pengajuan' },
       { id: 'pengajuan', label: 'Pengajuan RPL', icon: FolderOpen, children: [{ section: 'Langkah pengajuan' }, ...anak] },
       { id: 'pembayaran', label: 'Pembayaran', icon: CreditCard, to: '/pemohon/pembayaran', badge: angka(t.bayar) },
       { id: 'jadwal', label: 'Jadwal asesmen', icon: CalendarDays, to: '/pemohon/jadwal',
@@ -41,8 +40,6 @@ function useNav() {
         badge: pengajuan?.status === 'hasil_disampaikan' ? '1' : null },
       { id: 'dokumen', label: 'Dokumen', icon: FileText, to: '/pemohon/dokumen' },
       { id: 'petunjuk', label: 'Petunjuk RPL (F01)', icon: Files, to: '/petunjuk' },
-      { section: 'Akun' },
-      { id: 'profil', label: 'Profil', icon: UserRound, to: '/pemohon/profil' },
     ]
   }, [data, pengajuan, t])
 }
@@ -132,12 +129,7 @@ function Shell() {
       storageKey="sirpl-pemohon"
       nav={nav}
       brand={BRAND}
-      sidebarTop={
-        <div className="pm-peran">
-          <span className="badge-pill badge-indigo">Pemohon RPL</span>
-          {data?.periode ? <span className="badge-pill badge-slate">Periode {data.periode.nama}</span> : null}
-        </div>
-      }
+      sidebarTop={<PemilihModul role="calon_rpl" modul="pemohon" periode={data?.periode?.nama || null} />}
       sidebarFooter={<KakiSidebar />}
       headerRight={<AksiHeader />}
     >

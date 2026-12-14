@@ -3,15 +3,13 @@
  *
  * - Desktop  (>= 768px): sidebar penuh, bisa dilipat menjadi rail ikon.
  * - Ponsel   (< 768px) : sidebar menjadi drawer dengan tombol menu & overlay.
- * - Sidebar drill-in   : membuka modul mengganti isi sidebar dengan sub-menu
- *                        modul itu, lengkap dengan tombol kembali ke menu utama.
- *                        Tingkat yang tampil ditentukan oleh URL, jadi refresh,
- *                        tombol back, dan link yang dibagikan tetap konsisten.
+ * - Sidebar akordeon   : kelompok menu dilipat di tempat; kelompok yang berisi
+ *                        halaman aktif (dari URL) selalu terbuka.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { findActive, firstLeaf } from './navUtils';
+import { NavLink, useLocation } from 'react-router-dom';
+import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { findActive } from './navUtils';
 import './shell.css';
 import { AksesCepat } from './AksesCepat';
 
@@ -69,54 +67,50 @@ function badgeModul(item) {
   return n > 0 ? n : null;
 }
 
-function ModuleButton({ item, active, onOpen }) {
+// ── Sidebar ──────────────────────────────────────────────────
+// Kelompok menu dilipat di tempat (akordeon). Kelompok yang berisi halaman aktif selalu terbuka.
+function Grup({ item, buka, aktif, rail, onAlih, onNavigate }) {
   const Icon = item.icon;
-  const badge = badgeModul(item);
+  const badge = buka && !rail ? null : badgeModul(item);
+  const idIsi = `shell-grup-${item.id}`;
   return (
-    <button
-      type="button"
-      title={item.label}
-      onClick={() => onOpen(item)}
-      className={`shell-item${active ? ' active' : ''}`}
-    >
-      {Icon ? <Icon size={16} className="shell-item-icon" aria-hidden="true" /> : null}
-      <span className="shell-item-label">{item.label}</span>
-      {badge ? <span className="shell-item-badge">{badge}</span> : null}
-      <ChevronRight size={14} className="shell-item-chev" aria-hidden="true" />
-    </button>
+    <div className={`shell-grup${buka && !rail ? ' is-buka' : ''}`}>
+      <button type="button" title={item.label} onClick={() => onAlih(item)}
+        className={`shell-item shell-grup-btn${aktif ? ' is-aktif-grup' : ''}`}
+        aria-expanded={buka && !rail} aria-controls={idIsi}>
+        {Icon ? <Icon size={16} className="shell-item-icon" aria-hidden="true" /> : null}
+        <span className="shell-item-label">{item.label}</span>
+        {badge ? <span className="shell-item-badge">{badge}</span> : null}
+        <ChevronRight size={14} className="shell-item-chev" aria-hidden="true" />
+      </button>
+      {buka && !rail ? (
+        <div className="shell-grup-isi" id={idIsi} role="group" aria-label={item.label}>
+          {item.children.map((child, i) =>
+            child.section
+              ? <div key={`s-${i}`} className="shell-grup-sub">{child.section}</div>
+              : <LeafLink key={child.to} item={child} onNavigate={onNavigate} iconSize={15} />
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
-// ── Sidebar ──────────────────────────────────────────────────
-function ShellSidebar({ nav, brand, top, footer, rail, navigateOnOpen, onExpand, onNavigate }) {
+function ShellSidebar({ nav, brand, top, footer, rail, onExpand, onNavigate }) {
   const location = useLocation();
-  const navigate = useNavigate();
   const active = useMemo(() => findActive(nav, location.pathname), [nav, location.pathname]);
+  const aktifId = active.module?.id ?? null;
+  // Pilihan buka/tutup dari pengguna; tanpa pilihan, kelompok aktif terbuka dan lainnya tertutup.
+  const [pilihan, setPilihan] = useState({});
+  const terbuka = (id) => (id in pilihan ? pilihan[id] : id === aktifId);
 
-  // Modul yang sedang dibuka di sidebar. Ikut URL setiap kali URL berpindah.
-  const [drillId, setDrillId] = useState(active.module?.id ?? null);
-  const [direction, setDirection] = useState('in');
-  useEffect(() => {
-    setDrillId(active.module?.id ?? null);
-  }, [active.module?.id]);
-
-  const drilled = !rail && drillId ? nav.find((n) => n.id === drillId && n.children) : null;
-
-  const openModule = useCallback((module) => {
-    setDirection('in');
-    setDrillId(module.id);
-    if (rail) onExpand?.();
-    // Desktop: masuk ke modul langsung membuka halaman pertamanya.
-    // Ponsel: cukup tampilkan sub-menu agar pengguna memilih sendiri (drawer tetap terbuka).
-    if (navigateOnOpen && active.module?.id !== module.id) {
-      const leaf = firstLeaf(module);
-      if (leaf) navigate(leaf.to);
+  const alih = (grup) => {
+    if (rail) {
+      onExpand?.();
+      setPilihan((p) => ({ ...p, [grup.id]: true }));
+      return;
     }
-  }, [rail, navigateOnOpen, onExpand, active.module?.id, navigate]);
-
-  const backToRoot = () => {
-    setDirection('back');
-    setDrillId(null);
+    setPilihan((p) => ({ ...p, [grup.id]: !(grup.id in p ? p[grup.id] : grup.id === aktifId) }));
   };
 
   return (
@@ -132,40 +126,18 @@ function ShellSidebar({ nav, brand, top, footer, rail, navigateOnOpen, onExpand,
       {top ? <div className="shell-sidebar-top">{top}</div> : null}
 
       <nav className="shell-nav">
-        {drilled ? (
-          <div key={`m-${drilled.id}`} className="shell-panel shell-sub">
-            <button type="button" className="shell-item shell-back" onClick={backToRoot}>
-              <ArrowLeft size={16} className="shell-item-icon" aria-hidden="true" />
-              <span className="shell-item-label">Menu utama</span>
-            </button>
-            <div className="shell-module-title">
-              {drilled.icon ? <drilled.icon size={16} aria-hidden="true" /> : null}
-              <span>{drilled.label}</span>
-            </div>
-            {drilled.children.map((child, i) =>
-              child.section
-                ? <div key={`s-${i}`} className="shell-section">{child.section}</div>
-                : <LeafLink key={child.to} item={child} onNavigate={onNavigate} />
-            )}
-          </div>
-        ) : (
-          <div key="root" className={`shell-panel${direction === 'back' ? ' from-left' : ''}`}>
-            {nav.map((item, i) => {
-              if (item.section) return <div key={`s-${i}`} className="shell-section">{item.section}</div>;
-              if (item.children) {
-                return (
-                  <ModuleButton
-                    key={item.id}
-                    item={item}
-                    active={active.module?.id === item.id}
-                    onOpen={openModule}
-                  />
-                );
-              }
-              return <LeafLink key={item.id || item.to} item={item} onNavigate={onNavigate} />;
-            })}
-          </div>
-        )}
+        <div className="shell-panel">
+          {nav.map((item, i) => {
+            if (item.section) return <div key={`s-${i}`} className="shell-section">{item.section}</div>;
+            if (item.children) {
+              return (
+                <Grup key={item.id} item={item} rail={rail} buka={terbuka(item.id)}
+                  aktif={aktifId === item.id} onAlih={alih} onNavigate={onNavigate} />
+              );
+            }
+            return <LeafLink key={item.id || item.to} item={item} onNavigate={onNavigate} />;
+          })}
+        </div>
       </nav>
 
       {footer ? <div className="shell-sidebar-footer">{footer}</div> : null}
@@ -225,7 +197,6 @@ export function AppShell({ nav, brand, sidebarTop, sidebarFooter, headerRight, s
         top={sidebarTop}
         footer={sidebarFooter}
         rail={rail && !isMobile}
-        navigateOnOpen={!isMobile}
         onExpand={() => setRailPersist(false)}
         onNavigate={() => { if (isMobile) setDrawerOpen(false); }}
       />

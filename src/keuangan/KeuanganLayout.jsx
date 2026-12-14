@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  BadgePercent, CalendarRange, ChevronDown, House, LayoutDashboard, LogOut, MessageCircle, MessageSquare, Moon, ReceiptText, RefreshCw, Sun, UserRound, Wallet,
+  BadgePercent, CalendarRange, ChevronDown, House, LogOut, MessageCircle, MessageSquare, Moon, ReceiptText, RefreshCw, Settings2, Sun, UserRound, Wallet,
 } from 'lucide-react'
 import { AppShell } from '../shell/AppShell'
+import { PemilihModul } from '../shell/PemilihModul'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { KeuanganDataProvider, useKeuangan } from './KeuanganData'
@@ -28,21 +29,16 @@ function useNav() {
   return useMemo(() => {
     const menunggu = (data?.pembayaran || []).filter((b) => b.status === 'menunggu').length || null
     const nav = [
-      { section: 'Beranda' },
       { id: 'beranda', label: 'Beranda', icon: House, to: '/keuangan' },
-      { section: 'Pembayaran' },
       { id: 'verifikasi', label: 'Verifikasi pembayaran', icon: ReceiptText, to: '/keuangan/verifikasi', badge: menunggu },
       { id: 'tagihan', label: 'Tagihan pemohon', icon: Wallet, to: '/keuangan/tagihan' },
       { id: 'wa', label: 'WA keluar', icon: MessageCircle, to: '/keuangan/wa', badge: wa },
-      { section: 'Pengaturan' },
-      { id: 'diskon', label: 'Diskon', icon: BadgePercent, to: '/keuangan/diskon' },
-      { id: 'skema', label: 'Skema bayar', icon: CalendarRange, to: '/keuangan/skema' },
-      { section: 'Lainnya' },
+      { id: 'atur', label: 'Pengaturan bayar', icon: Settings2, children: [
+        { to: '/keuangan/diskon', label: 'Diskon', icon: BadgePercent },
+        { to: '/keuangan/skema', label: 'Skema bayar', icon: CalendarRange },
+      ] },
       { id: 'umpan', label: 'Umpan balik layanan', icon: MessageSquare, to: '/feedback' },
-      { section: 'Akun' },
-      { id: 'profil', label: 'Profil', icon: UserRound, to: '/keuangan/profil' },
     ]
-    if (role === 'admin') nav.push({ id: 'admin', label: 'Konsol Admin', icon: LayoutDashboard, to: '/admin' })
     return nav
   }, [data, role, wa])
 }
@@ -108,19 +104,14 @@ function AksiHeader() {
 function Shell() {
   const nav = useNav()
   const { data } = useKeuangan()
-  const { profile } = useAuth()
+  const { profile, role } = useAuth()
   const aktif = data?.periode?.find((p) => p.is_aktif)
   return (
     <AppShell
       storageKey="sirpl-keuangan"
       nav={nav}
       brand={BRAND}
-      sidebarTop={
-        <div className="pm-peran">
-          <span className="badge-pill badge-indigo">PMB</span>
-          {aktif ? <span className="badge-pill badge-slate">Periode {aktif.nama}</span> : <span className="badge-pill badge-amber">Belum ada periode aktif</span>}
-        </div>
-      }
+      sidebarTop={<PemilihModul role={role} modul="keuangan" periode={aktif?.nama || null} />}
       sidebarFooter={<div className="pm-kaki"><div className="pm-kaki-nama">{profile?.nama_lengkap || profile?.email}</div><div className="pm-kaki-sub">STIKOM Yos Sudarso</div></div>}
       headerRight={<AksiHeader />}
     >

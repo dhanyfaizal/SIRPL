@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import {
-  BookOpen, CalendarRange, ChevronDown, FileArchive, FileCog, ImageIcon, FolderOpen, FolderTree, GraduationCap, History, House, LayoutDashboard, ListChecks,
-  LogOut, MessageCircle, MessageSquare, Moon, PenLine, RefreshCw, Send, Sun, UserRound, Users,
+  BookOpen, CalendarRange, ChartColumn, ChevronDown, FileArchive, FileCog, ImageIcon, FolderOpen, FolderTree, GraduationCap, History, House, ListChecks,
+  LogOut, MessageCircle, MessageSquare, Moon, PenLine, RefreshCw, Send, Settings2, Sun, UserRound, Users,
 } from 'lucide-react'
 import { AppShell } from '../shell/AppShell'
+import { PemilihModul } from '../shell/PemilihModul'
 import { angka, useTugas } from '../alur/tugas'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
@@ -22,34 +23,32 @@ function useNav() {
     const belumVerif = (data?.pengguna || []).filter((u) => !u.is_verified && u.role !== 'calon_rpl').length || null
     const belumLapor = (data?.pengajuan || []).filter((p) => p.alur_versi !== 1 && ['sk_terbit', 'selesai'].includes(p.status) && p.status_pelaporan !== 'diinput_pddikti').length || null
     return [
-      { section: 'Beranda' },
       { id: 'beranda', label: 'Beranda', icon: House, to: '/admin' },
-      { section: 'Layanan RPL' },
-      { id: 'pengajuan', label: 'Semua pengajuan', icon: FolderOpen, to: '/admin/pengajuan' },
-      { id: 'berkas', label: 'Unduh berkas', icon: FileArchive, to: '/admin/berkas' },
-      { id: 'pelaporan', label: 'Pelaporan', icon: Send, to: '/admin/pelaporan', badge: belumLapor },
-      { id: 'repo', label: 'Repositori pelaporan', icon: FolderTree, to: '/repositori' },
-      { id: 'laporan', label: 'Laporan dan analitik', icon: History, to: '/pimpinan/laporan' },
-      { section: 'Pengaturan' },
-      { id: 'pengguna', label: 'Pengguna dan peran', icon: Users, to: '/admin/pengguna', badge: belumVerif },
-      { id: 'periode', label: 'Periode dan tarif', icon: CalendarRange, to: '/admin/periode' },
-      { id: 'prodi', label: 'Program studi', icon: GraduationCap, to: '/admin/prodi' },
-      { id: 'kurikulum', label: 'Kurikulum', icon: BookOpen, children: [
+      { id: 'layanan', label: 'Pengajuan & laporan', icon: FolderOpen, children: [
+        { to: '/admin/pengajuan', label: 'Semua pengajuan', icon: FolderOpen },
+        { to: '/admin/pelaporan', label: 'Pelaporan', icon: Send, badge: belumLapor },
+        { to: '/repositori', label: 'Repositori pelaporan', icon: FolderTree },
+        { to: '/admin/berkas', label: 'Unduh berkas', icon: FileArchive },
+        { to: '/pimpinan/laporan', label: 'Laporan dan analitik', icon: ChartColumn },
+      ] },
+      { id: 'ttd', label: 'Tanda tangan', icon: PenLine, to: '/admin/tanda-tangan', badge: angka(t.ttd) },
+      { id: 'akademik', label: 'Data akademik', icon: GraduationCap, children: [
+        { to: '/admin/prodi', label: 'Program studi', icon: GraduationCap },
+        { to: '/admin/periode', label: 'Periode dan tarif', icon: CalendarRange },
+        { section: 'Kurikulum' },
         { to: '/curriculum', label: 'Data kurikulum', icon: BookOpen },
         { to: '/kurikulum-rpl', label: 'Mata kuliah RPL', icon: ListChecks },
       ] },
-      { id: 'atur-dok', label: 'Pengaturan dokumen', icon: FileCog, to: '/pengaturan-dokumen' },
-      { id: 'notif', label: 'Notifikasi WhatsApp', icon: MessageCircle, to: '/admin/notifikasi' },
-      { id: 'tampilan', label: 'Tampilan login', icon: ImageIcon, to: '/admin/tampilan' },
-      { id: 'log', label: 'Log aktivitas', icon: History, to: '/admin/log' },
-      { section: 'Modul lain' },
-      { id: 'tim', label: 'Modul Tim Pengelola', icon: LayoutDashboard, to: '/tim' },
-      { id: 'pimpinan', label: 'Komite, SK, dan NIM', icon: LayoutDashboard, to: '/pimpinan' },
-      { id: 'keuangan', label: 'PMB dan keuangan', icon: LayoutDashboard, to: '/keuangan' },
-      { id: 'ttd', label: 'Tanda tangan', icon: PenLine, to: '/admin/tanda-tangan', badge: angka(t.ttd) },
-      { id: 'umpan', label: 'Umpan balik layanan', icon: MessageSquare, to: '/feedback' },
-      { section: 'Akun' },
-      { id: 'profil', label: 'Profil', icon: UserRound, to: '/admin/profil' },
+      { id: 'pengguna', label: 'Pengguna', icon: Users, children: [
+        { to: '/admin/pengguna', label: 'Pengguna dan peran', icon: Users, badge: belumVerif },
+        { to: '/admin/log', label: 'Log aktivitas', icon: History },
+        { to: '/feedback', label: 'Umpan balik layanan', icon: MessageSquare },
+      ] },
+      { id: 'sistem', label: 'Pengaturan sistem', icon: Settings2, children: [
+        { to: '/pengaturan-dokumen', label: 'Pengaturan dokumen', icon: FileCog },
+        { to: '/admin/notifikasi', label: 'Notifikasi WhatsApp', icon: MessageCircle },
+        { to: '/admin/tampilan', label: 'Tampilan login', icon: ImageIcon },
+      ] },
     ]
   }, [data, t])
 }
@@ -123,12 +122,7 @@ function Shell() {
       pengajuanKe={(id) => `/tim/antrean/semua/${id}`}
       nav={nav}
       brand={BRAND}
-      sidebarTop={
-        <div className="pm-peran">
-          <span className="badge-pill badge-indigo">Admin</span>
-          {aktif ? <span className="badge-pill badge-slate">Periode {aktif.nama}</span> : <span className="badge-pill badge-amber">Belum ada periode aktif</span>}
-        </div>
-      }
+      sidebarTop={<PemilihModul role="admin" modul="admin" periode={aktif?.nama || null} />}
       sidebarFooter={<div className="pm-kaki"><div className="pm-kaki-nama">{profile?.nama_lengkap || profile?.email}</div><div className="pm-kaki-sub">STIKOM Yos Sudarso</div></div>}
       headerRight={<AksiHeader />}
     >

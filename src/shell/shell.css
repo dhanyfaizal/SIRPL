@@ -1,6 +1,6 @@
 /* ============================================================
    Shell bersama BAAKSYS & SIRENA
-   Sidebar drill-in (model Cloudflare), rail, drawer ponsel, skeleton.
+   Sidebar akordeon, rail, drawer ponsel, skeleton.
    File ini identik di kedua project: ubah di satu tempat, salin ke yang lain.
    Memakai token yang sudah ada: --surface, --surface-alt, --border-color,
    --gray-*, --indigo-*, --radius-*, --header-h, --sidebar-w, --sk-bg, --sk-shine.
@@ -116,6 +116,88 @@ html, body, #root { height: 100%; }
   text-align: center;
 }
 .shell-sub .shell-item { padding-left: 14px; }
+
+/* Kelompok akordeon */
+.shell-grup-btn .shell-item-chev { transition: transform .15s var(--shell-ease); }
+.shell-grup.is-buka > .shell-grup-btn .shell-item-chev { transform: rotate(90deg); }
+.shell-grup-btn.is-aktif-grup { color: var(--gray-900); font-weight: 600; }
+.shell-grup-btn.is-aktif-grup .shell-item-icon { color: var(--indigo-600); }
+.shell-grup-isi {
+  position: relative;
+  margin: 1px 0 4px;
+  animation: shellGrupIn .16s var(--shell-ease);
+}
+.shell-grup-isi::before {
+  content: '';
+  position: absolute;
+  left: 25px; top: 2px; bottom: 2px;
+  width: 1px;
+  background: var(--border-color);
+}
+.shell-grup-isi .shell-item {
+  width: calc(100% - 40px);
+  margin-left: 32px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+}
+.shell-grup-sub {
+  padding: 8px 18px 3px 42px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+@keyframes shellGrupIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .shell-grup-isi, .shell-grup-btn .shell-item-chev { animation: none; transition: none; } }
+
+/* Pemilih modul (di atas menu) */
+.shell-modul { position: relative; }
+.shell-modul-btn {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--gray-900);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.shell-modul-btn:hover { border-color: var(--indigo-300, #a5b4fc); }
+.shell-modul-btn:focus-visible { outline: 2px solid var(--indigo-500); outline-offset: 1px; }
+.shell-modul-ikon {
+  width: 28px; height: 28px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 7px;
+  background: var(--indigo-600); color: #fff;
+}
+.shell-modul-teks { flex: 1; min-width: 0; line-height: 1.25; }
+.shell-modul-nama { display: block; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shell-modul-sub { display: block; font-size: 11px; color: var(--gray-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shell-modul-chev { flex-shrink: 0; color: var(--gray-400); }
+.shell-modul-daftar {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+  z-index: 60;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .14);
+}
+.shell-modul-judul { padding: 6px 8px 4px; font-size: 10.5px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: .05em; }
+.shell-modul-opsi {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 7px 8px;
+  border: 0; border-radius: 6px; background: none;
+  color: var(--gray-700); font: inherit; font-size: 13px; text-align: left; text-decoration: none; cursor: pointer;
+}
+.shell-modul-opsi:hover, .shell-modul-opsi:focus-visible { background: var(--gray-100); color: var(--gray-900); outline: none; }
+.shell-modul-opsi.is-aktif { background: var(--indigo-50); color: var(--indigo-700); font-weight: 600; }
+.shell-modul-opsi svg { flex-shrink: 0; color: var(--gray-400); }
+.shell-modul-opsi.is-aktif svg { color: var(--indigo-600); }
+.shell-modul-cek { margin-left: auto; }
+.shell-modul-periode { margin-top: 6px; font-size: 11px; color: var(--gray-500); padding: 0 2px; }
 
 .shell-back {
   color: var(--gray-700);
