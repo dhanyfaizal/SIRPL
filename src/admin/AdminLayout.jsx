@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import {
-  BookOpen, CalendarRange, ChevronDown, FileArchive, FileCog, FolderOpen, FolderTree, GraduationCap, History, House, LayoutDashboard, ListChecks,
+  BookOpen, CalendarRange, ChevronDown, FileArchive, FileCog, ImageIcon, FolderOpen, FolderTree, GraduationCap, History, House, LayoutDashboard, ListChecks,
   LogOut, MessageCircle, MessageSquare, Moon, PenLine, RefreshCw, Send, Sun, UserRound, Users,
 } from 'lucide-react'
 import { AppShell } from '../shell/AppShell'
@@ -38,6 +38,7 @@ function useNav() {
       ] },
       { id: 'atur-dok', label: 'Pengaturan dokumen', icon: FileCog, to: '/pengaturan-dokumen' },
       { id: 'notif', label: 'Notifikasi WhatsApp', icon: MessageCircle, to: '/admin/notifikasi' },
+      { id: 'tampilan', label: 'Tampilan login', icon: ImageIcon, to: '/admin/tampilan' },
       { id: 'log', label: 'Log aktivitas', icon: History, to: '/admin/log' },
       { section: 'Modul lain' },
       { id: 'tim', label: 'Modul Tim Pengelola', icon: LayoutDashboard, to: '/tim' },
